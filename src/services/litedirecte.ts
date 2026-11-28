@@ -63,6 +63,7 @@ const client = new Litedirecte({
   storage: indexedDBStorage,
   proxyUrl: "https://proxy.scolup.com",
   maxRetries: 2,
+  userAgent: `Scolup/${__APP_VERSION__} (iPhone; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5.2 Mobile/15E148 EDMOBILE v8.1.0`,
   onError(error: unknown) {
     // 526 vient du renouvellement interne et est avalé par le SDK : on le
     // remonte à la feuille de reconnexion au lieu de le masquer derrière 520.
