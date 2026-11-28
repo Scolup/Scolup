@@ -13,12 +13,6 @@ export const FEEDBACK_TYPES: {
   { value: "other", label: "Autre", hint: "Un avis, une question…" },
 ]
 
-const TYPE_PREFIX: Record<FeedbackType, string> = {
-  bug: "Bug",
-  idea: "Idée",
-  other: "Autre",
-}
-
 export function useFeedback() {
   const [open, setOpen] = useState(false)
   const [type, setType] = useState<FeedbackType>("bug")
@@ -47,20 +41,14 @@ export function useFeedback() {
     setPending(true)
     setError(null)
     try {
-      // Anonymous by design: nothing but the message leaves the device, which
-      // is what the privacy page promises. The type, app version and user agent
-      // are prefixed so the plain text endpoint stays unchanged, and they help
-      // reproduce bugs without identifying the user.
-      const body = [
-        `${TYPE_PREFIX[type]} — ${text}`,
-        "",
-        `version ${__APP_VERSION__}`,
-        navigator.userAgent,
-      ].join("\n")
-      const res = await fetch("https://feedback.api.scolup.com", {
+      const res = await fetch("https://feedback.api.scolup.com/", {
         method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: type,
+          message: text,
+          version: __APP_VERSION__,
+        }),
       })
       if (!res.ok) throw new Error(`http_${res.status}`)
       setMessage("")
