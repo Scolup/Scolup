@@ -11,6 +11,7 @@ import {
   refreshVisibleResources,
   useForegroundRefresh,
 } from "@/hooks/useForegroundRefresh"
+import { renewTokenExpiredStore } from "@/services/apiErrorStore"
 import {
   beginStartupSync,
   getSyncStatus,
@@ -136,10 +137,13 @@ export function MainLayout({
     "bottom"
   )
   const syncStatus = useSyncStatus()
+  // La feuille de reconnexion est sous le splash : ne pas le maintenir quand
+  // Litedirecte attend de nouveaux identifiants.
+  const renewExpired = renewTokenExpiredStore.use()
   const [syncReady, setSyncReady] = useState(
     () => syncStatus.startup === "done" && !syncStatus.offline
   )
-  useSplashTask(!syncReady)
+  useSplashTask(!syncReady && !renewExpired)
 
   useEffect(() => {
     return subscribeQuestToast((toast) => {
