@@ -758,6 +758,13 @@
     @apply font-sans;
   }
 
+  /* Vaul met `pointer-events: none` sur <body> pendant qu'un drawer est ouvert ;
+     les portails Base UI doivent reprendre la main, sinon les clics traversent. */
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"] {
+    pointer-events: auto;
+  }
+
   /* Gradient accent ("Sucre d'orge"): painted on top of the solid primary
      surfaces (buttons, dots, checked switches). The soft primary tints
      (bg-primary/10...) and the text colors keep the solid color. */

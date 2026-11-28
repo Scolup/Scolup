@@ -21,6 +21,17 @@ export interface DownloadableFile {
   size?: number
 }
 
+export type PreviewKind = "image" | "pdf"
+
+const imageExtensions = new Set(["jpg", "jpeg", "png", "gif", "webp", "heic"])
+
+export function previewKind(name: string): PreviewKind | null {
+  const ext = name.split(".").pop()?.toLowerCase() ?? ""
+  if (ext === "pdf") return "pdf"
+  if (imageExtensions.has(ext)) return "image"
+  return null
+}
+
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`
