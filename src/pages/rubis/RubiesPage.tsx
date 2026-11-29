@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { useSearchParams } from "react-router"
 import { m } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -11,36 +10,32 @@ import { Button } from "@/components/ui/button"
 import { AppToast } from "@/components/AppToast"
 import { AnimatedNumber } from "@/components/AnimatedNumber"
 import { EmptyState } from "@/components/EmptyState"
-import { triggerHapticLight } from "@/services/haptics"
 import { ShopView } from "@/pages/shop/ShopView"
+// ADVENT: the only imports of the calendar on this page.
+import { AdventTab } from "@/pages/advent/AdventTab"
 import { IncomeRules } from "./components/IncomeRules"
 import { PromoDrawer } from "./components/PromoDrawer"
 import { QuestList } from "./components/QuestList"
 import { RubisHero } from "./components/RubisHero"
-import { RubisTabs, type RubisTab } from "./components/RubisTabs"
+import { RubisTabs } from "./components/RubisTabs"
 import { useRubisPage } from "./hooks/useRubisPage"
+import { useRubisTabs } from "./hooks/useRubisTabs"
 import { getSyncStatus, onSyncStatus } from "@/services/cloudSync"
 
-// The rubies hub: balance, claim, quests and the shop behind one tab switch.
+// The rubies hub: balance, claim, quests, shop and the advent calendar.
 export function RubiesPage() {
   const page = useRubisPage()
-  const [params, setParams] = useSearchParams()
-  const tab: RubisTab = params.get("tab") === "boutique" ? "shop" : "quests"
+  const { tab, tabs, changeTab, offlineText, showTools } = useRubisTabs()
   const scrollRef = useRef<HTMLDivElement>(null)
   const hasQuests = page.groups.length > 0 || page.achieved.length > 0
   const [offline, setOffline] = useState(() => getSyncStatus().offline)
   const [codeOpen, setCodeOpen] = useState(false)
   useEffect(() => onSyncStatus(() => setOffline(getSyncStatus().offline)), [])
 
-  // Both tabs share the scroll container: a switch always starts back at the top.
+  // All tabs share the scroll container: a switch always starts back at the top.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
   }, [tab])
-
-  const changeTab = (next: RubisTab) => {
-    triggerHapticLight()
-    setParams(next === "shop" ? { tab: "boutique" } : {}, { replace: true })
-  }
 
   return (
     <m.div
@@ -63,7 +58,7 @@ export function RubiesPage() {
           <h1 className="truncate text-base font-semibold text-foreground">
             Rubis
           </h1>
-          {tab === "shop" && (
+          {showTools && (
             <>
               <Button
                 variant="outline"
@@ -99,6 +94,7 @@ export function RubiesPage() {
           <RubisTabs
             value={tab}
             onChange={changeTab}
+            tabs={tabs}
             className="w-full sm:max-w-sm"
             buttonClassName="flex-1 sm:py-2 sm:text-sm"
           />
@@ -117,14 +113,8 @@ export function RubiesPage() {
                   aria-hidden="true"
                 />
               }
-              title="Rubis et quêtes indisponibles hors ligne"
-              description={
-                <>
-                  Tes rubis, tes quêtes et la boutique ne peuvent pas être
-                  vérifiés tant que tu es déconnecté(e). Reconnecte-toi pour
-                  voir ton solde à jour.
-                </>
-              }
+              title={offlineText.title}
+              description={offlineText.description}
               action={
                 <button
                   type="button"
@@ -168,8 +158,10 @@ export function RubiesPage() {
               <IncomeRules hideGrades={page.hideGrades} />
             </div>
           </>
-        ) : (
+        ) : tab === "shop" ? (
           <ShopView />
+        ) : (
+          <AdventTab onSeeShop={() => changeTab("shop")} />
         )}
       </div>
 

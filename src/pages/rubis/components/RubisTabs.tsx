@@ -2,36 +2,37 @@ import { m } from "motion/react"
 import { cn } from "@/lib/utils"
 import { SPRING_SOFT } from "@/lib/motion"
 
-export type RubisTab = "quests" | "shop"
-
-const TABS: { value: RubisTab; label: string }[] = [
-  { value: "quests", label: "Quêtes" },
-  { value: "shop", label: "Boutique" },
-]
+export interface RubisTabDef<T extends string> {
+  value: T
+  label: string
+}
 
 // Same segmented pill as the agenda's day/week switch: a sliding thumb on a
-// muted track, compact enough to sit in the header.
-export function RubisTabs({
+// muted track, compact enough to sit in the header. The caller owns the list of
+// tabs, so a seasonal tab can be added and removed without touching this file.
+export function RubisTabs<T extends string>({
   value,
   onChange,
+  tabs,
   className,
   buttonClassName,
 }: {
-  value: RubisTab
-  onChange: (tab: RubisTab) => void
+  value: T
+  onChange: (tab: T) => void
+  tabs: readonly RubisTabDef<T>[]
   className?: string
   buttonClassName?: string
 }) {
   return (
     <div
       role="tablist"
-      aria-label="Quêtes et boutique"
+      aria-label="Quêtes, boutique et calendrier"
       className={cn(
         "flex shrink-0 items-center gap-0.5 rounded-full bg-input/50 p-0.5",
         className
       )}
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = tab.value === value
         return (
           <button

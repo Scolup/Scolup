@@ -22,6 +22,7 @@ export type ThemeColor =
   | "sorciere"
   | "sapin"
   | "neige"
+  | "jose"
 
 interface ThemeOption {
   value: ThemeColor

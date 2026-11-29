@@ -19,6 +19,12 @@ import { toDayKey } from "@/lib/dates"
 import { AnimatedNumber } from "@/components/AnimatedNumber"
 import { DecoMotif } from "@/components/DecoOrnament"
 import { clampRubies } from "@/features/shop/wallet"
+// ADVENT: the only imports of the calendar on this page.
+import {
+  ADVENT_SHORTCUT_PATH,
+  useAdventShortcut,
+} from "@/features/advent/useAdventShortcut"
+import { AdventDoorBadge } from "@/pages/advent/components/AdventDoorBadge"
 
 const SCHOOL_LINKS = [
   { icon: Chair02Icon, label: "Absences", path: "/absences" },
@@ -28,6 +34,8 @@ const SCHOOL_LINKS = [
 export function HomePage() {
   const page = useHomePage()
   const rubies = clampRubies(useRubies())
+  // ADVENT: badge and destination on the ruby pill; drop with the season.
+  const shortcut = useAdventShortcut()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -80,15 +88,20 @@ export function HomePage() {
             type="button"
             onClick={() => {
               triggerHapticLight()
-              navigate("/rubis")
+              navigate(shortcut ? ADVENT_SHORTCUT_PATH : "/rubis")
             }}
-            aria-label={`Rubis : ${rubies} — boutique et quêtes`}
+            aria-label={`Rubis : ${rubies} — ${
+              shortcut
+                ? `José t’attend, la case du ${shortcut.day} est à ouvrir`
+                : "boutique et quêtes"
+            }`}
             className="flex h-11 press items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <img src="/ruby.svg" alt="" aria-hidden="true" className="size-5" />
             <span className="text-sm font-medium text-card-foreground">
               <AnimatedNumber value={String(rubies)} />
             </span>
+            {shortcut && <AdventDoorBadge />}
           </button>
         </div>
       </div>

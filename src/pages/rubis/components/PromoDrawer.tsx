@@ -2,11 +2,11 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Key01Icon } from "@hugeicons/core-free-icons"
 import { Input } from "@/components/ui/input"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
-import { RichHtml } from "@/components/RichHtml"
+import { Jose } from "@/components/Jose"
+import { JoseBubble } from "@/components/JoseBubble"
+import { RewardReveal } from "@/components/RewardReveal"
 import { cn } from "@/lib/utils"
-import { usePromoCode, type JoseSpeech } from "../hooks/usePromoCode"
-import { Jose } from "./Jose"
-import { RewardReveal } from "./RewardReveal"
+import { usePromoCode } from "../hooks/usePromoCode"
 
 // José's vault: type a code, then touch José. With a code he answers (a
 // mystery, a "warm", or the reward); with nothing typed he whispers a hint.
@@ -42,7 +42,11 @@ export function PromoDrawer({
           </DrawerTitle>
 
           <div className="mt-4 flex flex-col gap-4">
-            <Bubble speech={promo.speech} />
+            <JoseBubble
+              text={promo.speech.text}
+              tick={promo.speech.tick}
+              hint={promo.speech.kind === "hint"}
+            />
             <Jose
               mood={promo.speech.mood}
               tick={promo.speech.tick}
@@ -65,29 +69,6 @@ export function PromoDrawer({
         </div>
       </DrawerContent>
     </Drawer>
-  )
-}
-
-function Bubble({ speech }: { speech: JoseSpeech }) {
-  return (
-    <div
-      role="status"
-      className="relative flex min-h-20 flex-col items-center justify-center rounded-2xl bg-muted px-4 py-3 text-center"
-    >
-      <RichHtml
-        key={speech.tick}
-        as="p"
-        html={speech.text}
-        className={cn(
-          "content-in text-sm text-foreground",
-          speech.kind === "hint" && "italic"
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 bg-muted"
-      />
-    </div>
   )
 }
 
