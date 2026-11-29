@@ -16,6 +16,7 @@ yarn.lock
 package-lock.json
 skills-lock.json
 .env
+.wrangler
 
 # Editor directories and files
 .vscode/*
