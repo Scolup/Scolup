@@ -16,6 +16,8 @@ import {
 import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog"
 import { InlineError } from "./InlineError"
+import { MediaPreview } from "./MediaPreview"
+import { OfficeViewer } from "./OfficeViewer"
 import { PdfViewer } from "./PdfViewer"
 import { previewKind, type DownloadableFile } from "@/lib/attachments"
 
@@ -170,6 +172,24 @@ function ZoomablePreview({
   const zoomRef = useRef(1)
   // Le PDF n'est redessiné qu'au zoom « posé », pas à chaque image du geste.
   const [renderZoom, setRenderZoom] = useState(1)
+
+  // Les visionneurs Office gèrent eux-mêmes le défilement et le zoom : les
+  // envelopper dans TransformWrapper casserait le geste à deux doigts.
+  if (kind === "docx" || kind === "xlsx" || kind === "pptx") {
+    return <OfficeViewer blob={preview.blob} format={kind} />
+  }
+
+  // Le lecteur natif a déjà ses contrôles tactiles : pas de zoom/pan par-dessus.
+  if (kind === "video" || kind === "audio") {
+    return (
+      <MediaPreview
+        blob={preview.blob}
+        kind={kind}
+        name={preview.doc.name}
+        onClose={onClose}
+      />
+    )
+  }
 
   return (
     <TransformWrapper

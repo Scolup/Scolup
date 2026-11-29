@@ -38,6 +38,10 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,ico,webmanifest,woff2}"],
+        // Worker des visionneurs Office : chargé à la demande, trop gros pour
+        // le precache Workbox (2 Mo) et inutile hors ligne (les pièces jointes
+        // sont déjà récupérées via le réseau).
+        globIgnores: ["**/render-worker-*.js"],
         // Les routes de l'app sont côté client : on sert index.html.
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,

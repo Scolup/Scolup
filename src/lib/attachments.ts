@@ -6,6 +6,7 @@ import {
   Zip01Icon,
   Image01Icon,
   Video01Icon,
+  Music01Icon,
 } from "@hugeicons/core-free-icons"
 
 interface AttachmentKind {
@@ -21,14 +22,34 @@ export interface DownloadableFile {
   size?: number
 }
 
-export type PreviewKind = "image" | "pdf"
+export type PreviewKind =
+  | "image"
+  | "pdf"
+  | "docx"
+  | "xlsx"
+  | "pptx"
+  | "video"
+  | "audio"
 
 const imageExtensions = new Set(["jpg", "jpeg", "png", "gif", "webp", "heic"])
+const videoExtensions = new Set(["mp4", "m4v", "webm", "mov", "ogv"])
+const audioExtensions = new Set([
+  "mp3",
+  "m4a",
+  "aac",
+  "wav",
+  "ogg",
+  "oga",
+  "flac",
+])
 
 export function previewKind(name: string): PreviewKind | null {
   const ext = name.split(".").pop()?.toLowerCase() ?? ""
   if (ext === "pdf") return "pdf"
+  if (ext === "docx" || ext === "xlsx" || ext === "pptx") return ext
   if (imageExtensions.has(ext)) return "image"
+  if (videoExtensions.has(ext)) return "video"
+  if (audioExtensions.has(ext)) return "audio"
   return null
 }
 
@@ -65,6 +86,11 @@ const attachmentKinds = {
     tint: "bg-warning/10 text-warning",
     label: "Vidéo",
   },
+  audio: {
+    icon: Music01Icon,
+    tint: "bg-primary/10 text-primary",
+    label: "Audio",
+  },
 } satisfies Record<string, AttachmentKind>
 
 const attachmentExtensions: Record<string, keyof typeof attachmentKinds> = {
@@ -85,8 +111,17 @@ const attachmentExtensions: Record<string, keyof typeof attachmentKinds> = {
   webp: "img",
   heic: "img",
   mp4: "vid",
+  m4v: "vid",
   mov: "vid",
   webm: "vid",
+  ogv: "vid",
+  mp3: "audio",
+  m4a: "audio",
+  aac: "audio",
+  wav: "audio",
+  ogg: "audio",
+  oga: "audio",
+  flac: "audio",
 }
 
 const defaultAttachmentKind: AttachmentKind = {
