@@ -9,6 +9,7 @@ import {
   ownedOf,
   spend,
 } from "@/features/shop/wallet"
+import { createStore } from "@/lib/createStore"
 import { getDB } from "@/services/storage"
 import { markDirty } from "@/services/syncSignal"
 import {
@@ -22,7 +23,11 @@ import {
   resolveReward,
 } from "./calendar"
 
+// The dev preview lives for the lifetime of the current page.
+export const previewOpenedDays = createStore<number[]>([])
+
 export async function loadOpenedDays(): Promise<number[]> {
+  if (import.meta.env.DEV) return previewOpenedDays.get()
   try {
     const db = await getDB()
     const wallet = await readWallet((key) => db.get("shop", key))
@@ -56,6 +61,12 @@ export async function openDoor(
 ): Promise<OpenResult> {
   const door = ADVENT_DOORS.find((candidate) => candidate.day === day)
   if (!door) return { status: "error", fee: 0 }
+  if (import.meta.env.DEV) {
+    const days = previewOpenedDays.get()
+    if (days.includes(day)) return { status: "opened", fee: 0 }
+    previewOpenedDays.set([...days, day])
+    return { status: "ok", fee: 0, reward: resolveReward(door, []) }
+  }
   try {
     const db = await getDB()
     const tx = db.transaction("shop", "readwrite")

@@ -12,7 +12,8 @@ import { AnimatedNumber } from "@/components/AnimatedNumber"
 import { EmptyState } from "@/components/EmptyState"
 import { ShopView } from "@/pages/shop/ShopView"
 // ADVENT: the only imports of the calendar on this page.
-import { AdventTab } from "@/pages/advent/AdventTab"
+import { AdventOpenedCount, AdventTab } from "@/pages/advent/AdventTab"
+import { ADVENT_TAB } from "@/features/advent/calendar"
 import { IncomeRules } from "./components/IncomeRules"
 import { PromoDrawer } from "./components/PromoDrawer"
 import { QuestList } from "./components/QuestList"
@@ -29,6 +30,7 @@ export function RubiesPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const hasQuests = page.groups.length > 0 || page.achieved.length > 0
   const [offline, setOffline] = useState(() => getSyncStatus().offline)
+  const previewAdvent = import.meta.env.DEV && tab === ADVENT_TAB
   const [codeOpen, setCodeOpen] = useState(false)
   useEffect(() => onSyncStatus(() => setOffline(getSyncStatus().offline)), [])
 
@@ -59,20 +61,23 @@ export function RubiesPage() {
             Rubis
           </h1>
           {showTools && (
-            <>
-              <Button
-                variant="outline"
-                aria-label="Le coffre de José"
-                className="ml-auto h-11 shrink-0 gap-1.5 rounded-full px-3.5"
-                onClick={() => setCodeOpen(true)}
-              >
-                <HugeiconsIcon
-                  icon={Key01Icon}
-                  className="size-4"
-                  aria-hidden="true"
-                />
-                Coffre
-              </Button>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {tab === "shop" && (
+                <Button
+                  variant="outline"
+                  aria-label="Le coffre de José"
+                  className="h-11 shrink-0 gap-1.5 rounded-full px-3.5"
+                  onClick={() => setCodeOpen(true)}
+                >
+                  <HugeiconsIcon
+                    icon={Key01Icon}
+                    className="size-4"
+                    aria-hidden="true"
+                  />
+                  Coffre
+                </Button>
+              )}
+              {tab === ADVENT_TAB && <AdventOpenedCount />}
               <div className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium">
                 <img
                   src="/ruby.svg"
@@ -86,7 +91,7 @@ export function RubiesPage() {
                   )}
                 />
               </div>
-            </>
+            </div>
           )}
         </div>
 
@@ -102,7 +107,7 @@ export function RubiesPage() {
       </header>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        {offline ? (
+        {offline && !previewAdvent ? (
           <div className="flex min-h-[60vh] items-center justify-center px-4">
             <EmptyState
               media={

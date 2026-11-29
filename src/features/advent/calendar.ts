@@ -12,6 +12,7 @@ import {
   type SimpleReward,
 } from "@/features/shop/promoCodes"
 
+export const ADVENT_TAB = "advent"
 export const ADVENT_DAYS = 24
 const YEAR = 2026
 const DECEMBER = 11
