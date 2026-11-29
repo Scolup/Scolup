@@ -24,7 +24,10 @@ export const evaluatedKeywords = [
 ]
 
 export function normalizeLabel(value: string): string {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  return value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
 }
 
 export const lunchKeywords = [

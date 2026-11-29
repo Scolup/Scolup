@@ -1,12 +1,16 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/grid.svg?title=Scolup&amp;subtitle=Your+top-notch+scholar+assistant.&amp;mode=dark&amp;theme=zinc" /><img alt="header" src="https://shieldcn.dev/header/grid.svg?title=Scolup&amp;subtitle=Your+top-notch+scholar+assistant.&amp;mode=light&amp;theme=zinc" /></picture>
+  <img src=".github/assets/readme-header.svg" width="820" alt="Scolup — Your top-notch scholar assistant." />
 </p>
 
 <p align="center">
-  <a href="https://scolup.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/scolup.com.svg?theme=blue&amp;mode=dark"><img alt="badge" src="https://shieldcn.dev/badge/scolup.com.svg?theme=blue&amp;mode=light"></picture></a>
-  <a href="https://github.com/Scolup/Scolup"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/Scolup/Scolup/license.svg" /><img alt="license" src="https://shieldcn.dev/github/Scolup/Scolup/license.svg?mode=light" /></picture></a>
-  <a href="https://github.com/Scolup/Scolup/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/Scolup/Scolup/release.svg" /><img alt="release" src="https://shieldcn.dev/github/Scolup/Scolup/release.svg?mode=light" /></picture></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/flag/fr.svg" /><img alt="built in" src="https://shieldcn.dev/flag/fr.svg?mode=light" /></picture>
+  <img src=".github/assets/readme-tagline.svg" alt="Scolup est un outil gratuit et sans publicité." />
+</p>
+
+<p align="center">
+  <a href="https://app.scolup.com/"><img src=".github/assets/readme-open.svg" alt="Ouvrir Scolup" /></a>
+  <a href="LICENSE.md"><img src=".github/assets/readme-license.svg" alt="Licence AGPL 3.0" /></a>
+  <a href="https://github.com/Scolup/Scolup/releases/latest"><img src=".github/assets/readme-release.svg" alt="Release 2026.11.2" /></a>
+  <img src=".github/assets/readme-france.svg" alt="Built in France" />
 </p>
 
 <div align="center">
