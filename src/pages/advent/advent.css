@@ -1,57 +1,327 @@
-/* Calendrier de l'Avent : une grille sobre, sans décor ni boucle animée. Seul
-   le retour d'une case qui vient de s'ouvrir est animé (transform, opacity).
-   Ce fichier n'est chargé qu'avec le calendrier : le supprimer suffit. */
-@keyframes door-open {
-  from {
-    opacity: 0.6;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+.advent-layout {
+  --advent-ribbon: #9a304c;
+  --advent-deco-gold: #a07844;
+  --advent-deco-pine: #386957;
+  --advent-glow-left: #f4d3a0;
+  --advent-glow-right: #f0c4cb;
+  --advent-glow-base: #fcf3e4;
+  display: grid;
+  width: 100%;
+  min-height: 100%;
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  padding: clamp(1.2rem, 2.6vw, 2rem) max(1rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at bottom left, var(--advent-glow-left), transparent 53%),
+    radial-gradient(ellipse at bottom right, var(--advent-glow-right), transparent 51%),
+    linear-gradient(to top, var(--advent-glow-base), transparent 78%);
+}
+
+.dark .advent-layout {
+  --advent-ribbon: #efafba;
+  --advent-deco-gold: #d5ae7b;
+  --advent-deco-pine: #a0c7ad;
+  --advent-glow-left: #4c3525;
+  --advent-glow-right: #421e34;
+  --advent-glow-base: #241a21;
+}
+
+.advent-calendar {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.advent-calendar-info {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.advent-title {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: clamp(1.72rem, 3.5vw, 2.65rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.advent-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.advent-scene {
+  --advent-drift: clamp(3px, 0.65vw, 11px);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  grid-auto-rows: minmax(3.75rem, 1fr);
+  gap: clamp(0.65rem, 1.55vw, 1.85rem);
+  padding: 0.55rem 0.3rem;
+}
+
+.advent-grid {
+  display: contents;
+}
+
+.advent-grid > li {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  list-style: none;
+}
+
+.advent-drop {
+  animation: advent-drop var(--duration-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--drop-i, 0) * 28ms);
+}
+
+/* Each group is offset inside its space so the gaps vary across the page. */
+.advent-grid > li:nth-child(8n + 1) {
+  --advent-tilt: -8deg;
+  --advent-x: -0.5;
+  --advent-y: 0.4;
+  --advent-width: 83%;
+  --advent-height: 87%;
+}
+
+.advent-grid > li:nth-child(8n + 2) {
+  --advent-tilt: 4deg;
+  --advent-x: 0.35;
+  --advent-y: -0.8;
+  --advent-width: 82%;
+  --advent-height: 80%;
+}
+
+.advent-grid > li:nth-child(8n + 3) {
+  --advent-tilt: 8deg;
+  --advent-x: -0.5;
+  --advent-y: 0.75;
+  --advent-width: 80%;
+  --advent-height: 89%;
+}
+
+.advent-grid > li:nth-child(8n + 4) {
+  --advent-tilt: -4deg;
+  --advent-x: 0.55;
+  --advent-y: -0.4;
+  --advent-width: 80%;
+  --advent-height: 86%;
+}
+
+.advent-grid > li:nth-child(8n + 5) {
+  --advent-tilt: 5deg;
+  --advent-x: 0.4;
+  --advent-y: 0.85;
+  --advent-width: 89%;
+  --advent-height: 85%;
+}
+
+.advent-grid > li:nth-child(8n + 6) {
+  --advent-tilt: 0deg;
+  --advent-x: -0.75;
+  --advent-y: -0.8;
+  --advent-width: 80%;
+  --advent-height: 78%;
+}
+
+.advent-grid > li:nth-child(8n + 7) {
+  --advent-tilt: -7deg;
+  --advent-x: 0.65;
+  --advent-y: 0.45;
+  --advent-width: 88%;
+  --advent-height: 81%;
+}
+
+.advent-grid > li:nth-child(8n) {
+  --advent-tilt: 6deg;
+  --advent-x: -0.25;
+  --advent-y: -0.65;
+  --advent-width: 79%;
+  --advent-height: 89%;
+}
+
+.advent-grid li[data-size="wide"] {
+  grid-column: span 2;
+}
+
+.advent-grid li[data-size="tall"],
+.advent-grid li[data-size="large"] {
+  grid-row: span 2;
+}
+
+.advent-grid li:is([data-size="large"], [data-size="extra-wide"]) {
+  grid-column: span 3;
+}
+
+.advent-grid li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
+  --advent-max-tilt: 3deg;
+}
+
+.advent-grid li[data-size="tall"] {
+  --advent-max-tilt: 5deg;
+}
+
+.advent-grid li[data-size="large"] {
+  --advent-tilt: -2.5deg;
+  --advent-width: 89%;
 }
 
 .advent-door {
-  border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: max(44px, var(--advent-width, 86%));
+  height: max(44px, var(--advent-height, 86%));
+  min-height: 44px;
+  translate: calc(var(--advent-drift) * var(--advent-x, 0))
+    calc(var(--advent-drift) * var(--advent-y, 0));
+  rotate: clamp(
+    calc(-1 * var(--advent-max-tilt, 8deg)),
+    var(--advent-tilt, 0deg),
+    var(--advent-max-tilt, 8deg)
+  );
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--advent-ink) 14%, var(--advent-paper));
+  border-radius: clamp(0.67rem, 1.12vw, 1rem);
+  background-color: var(--advent-paper);
+  color: var(--advent-ink);
+  font-family: var(--font-heading), system-ui, sans-serif;
+  font-size: clamp(1.18rem, 3vw, 1.95rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.advent-door[data-state="today"] {
-  border-color: #d9a441;
-  background: #f4cd72;
-  color: #4a2d0e;
-  outline: 2px solid rgb(217 164 65 / 35%);
+.advent-door[data-paper="cream"] {
+  --advent-paper: #f8eddb;
+  --advent-ink: #61472d;
+}
+
+.advent-door[data-paper="red"] {
+  --advent-paper: #a3323c;
+  --advent-ink: #fff0d5;
+}
+
+.advent-door[data-paper="sage"] {
+  --advent-paper: #d0dfd2;
+  --advent-ink: #273e30;
+}
+
+.advent-door[data-paper="pine"] {
+  --advent-paper: #264d41;
+  --advent-ink: #fff0d3;
+}
+
+.advent-door[data-paper="gold"] {
+  --advent-paper: #f2d493;
+  --advent-ink: #503318;
+}
+
+.advent-door[data-paper="plum"] {
+  --advent-paper: #613d49;
+  --advent-ink: #ffe5e8;
+}
+
+.advent-door-art {
+  position: absolute;
+  z-index: -1;
+  right: 0.38rem;
+  bottom: 0.35rem;
+  width: clamp(0.9rem, 29%, 1.8rem);
+  height: auto;
+  aspect-ratio: 1;
+  color: currentColor;
+  opacity: 0.57;
+  pointer-events: none;
+  animation: advent-icon-drop var(--duration-slow) var(--ease-out) backwards;
+  animation-delay: calc(90ms + var(--drop-i, 0) * 28ms);
+}
+
+.advent-grid [data-size="tall"] .advent-door-art {
+  right: 50%;
+  bottom: 10%;
+  width: min(51%, 2.55rem);
+  translate: 50% 0;
+}
+
+.advent-grid [data-size="tall"] .advent-door:not([data-state="opened"]) {
+  padding-bottom: 12%;
+}
+
+.advent-grid li:is([data-size="wide"], [data-size="extra-wide"]) .advent-door-art {
+  right: 9%;
+  bottom: 50%;
+  width: clamp(1rem, 23%, 2.15rem);
+  translate: 0 50%;
+}
+
+.advent-grid [data-size="large"] .advent-door {
+  align-items: flex-start;
+  padding-inline: 22%;
+  font-size: clamp(2.1rem, 5.3vw, 3.65rem);
+}
+
+.advent-grid [data-size="large"] .advent-door-art {
+  right: 12%;
+  bottom: 50%;
+  width: min(30%, 4.5rem);
+  translate: 0 50%;
+}
+
+.advent-door-number {
+  display: flex;
+  align-items: baseline;
+  gap: 0.13rem;
+}
+
+.advent-grid li:is([data-size="tall"], [data-size="wide"], [data-size="extra-wide"]) .advent-door-number {
+  font-size: 1.12em;
+}
+
+.advent-grid .advent-door[data-state="today"] {
+  border: 2px solid #f1c975;
+  outline: 2px solid #9e6223;
   outline-offset: 2px;
 }
 
-.advent-door[data-state="late"] {
-  border-color: #e8b2a8;
-  background: #fae8e4;
-  color: #932f42;
+.advent-grid .advent-door[data-state="late"] {
+  border-style: dashed;
 }
 
-.advent-door[data-state="opened"] {
-  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: var(--primary-text);
-}
-
-.advent-door[data-state="locked"],
-.advent-door[data-state="closed"] {
+.advent-grid .advent-door[data-state="opened"] {
   border-color: var(--border);
   background: var(--muted);
   color: var(--muted-foreground);
 }
 
+.advent-door[data-state="locked"],
 .advent-door[data-state="closed"] {
-  opacity: 0.6;
+  opacity: 0.84;
+}
+
+.advent-door:focus-visible {
+  outline: 2px solid var(--advent-ribbon);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .advent-door:hover {
+    box-shadow: inset 0 0 0 2px var(--advent-ink);
+  }
 }
 
 .advent-fee {
@@ -60,5 +330,165 @@
   gap: 0.125rem;
   font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.advent-jose {
+  grid-area: 2 / 3 / 6 / 7;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.advent-jose > [role="status"] {
+  width: min(88%, 25rem);
+  animation: advent-drop var(--duration-slow) var(--ease-out) backwards;
+  animation-delay: 120ms;
+}
+
+.advent-jose-mascot {
+  width: min(54%, 12.25rem);
+  height: auto;
+  aspect-ratio: 1;
+  animation: advent-drop var(--duration-slow) var(--ease-out) backwards;
+  animation-delay: 190ms;
+}
+
+.advent-ornaments {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.advent-ornament {
+  position: absolute;
+  width: clamp(1.15rem, 2.55vw, 2.5rem);
+  height: auto;
+  opacity: 0.7;
+  animation: advent-icon-drop var(--duration-slow) var(--ease-out) backwards;
+  animation-delay: 150ms;
+}
+
+.advent-ornament-stars {
+  top: 14%;
+  left: 7%;
+  color: var(--advent-deco-gold);
+  rotate: -14deg;
+}
+
+.advent-ornament-cane {
+  top: 14%;
+  right: 7%;
+  color: var(--advent-ribbon);
+  rotate: 20deg;
+}
+
+.advent-ornament-snow {
+  right: 9%;
+  bottom: 26%;
+  color: var(--advent-deco-pine);
+  rotate: 12deg;
+}
+
+.advent-ornament-gift {
+  bottom: 18%;
+  left: 9%;
+  color: var(--advent-ribbon);
+  rotate: -13deg;
+}
+
+.advent-ornament-tree {
+  right: 24%;
+  bottom: 6%;
+  color: var(--advent-deco-pine);
+  rotate: 9deg;
+}
+
+@keyframes door-open {
+  from { opacity: 0.6; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes advent-drop {
+  from { opacity: 0; transform: translate3d(0, -1.75rem, 0); }
+  70% { opacity: 1; transform: translate3d(0, 0.25rem, 0); }
+}
+
+@keyframes advent-icon-drop {
+  from { opacity: 0; transform: translate3d(0, -0.75rem, 0) scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advent-drop,
+  .advent-drop .advent-door-art,
+  .advent-jose > [role="status"],
+  .advent-jose-mascot,
+  .advent-ornament {
+    animation: none;
+  }
+}
+
+@media (min-width: 105rem) {
+  .advent-scene {
+    --advent-drift: 8px;
+  }
+
+  .advent-grid li[data-size="small"] {
+    --advent-max-tilt: 6deg;
+  }
+
+  .advent-grid li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
+    --advent-max-tilt: 2.4deg;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .advent-scene {
+    --advent-drift: 4px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 3.85rem;
+  }
+
+  .advent-jose {
+    grid-area: 5 / 1 / 8 / 5;
+    gap: 0.25rem;
+  }
+
+  .advent-jose > [role="status"] {
+    width: min(78%, 18rem);
+    min-height: 3.45rem;
+  }
+
+  .advent-ornament-stars {
+    top: 16%;
+    left: 2%;
+  }
+
+  .advent-ornament-cane {
+    top: 16%;
+    right: 3%;
+  }
+
+  .advent-ornament-snow {
+    right: 9%;
+    bottom: 28%;
+  }
+
+  .advent-ornament-tree {
+    right: 22%;
+    bottom: 6%;
+  }
+
+  .advent-ornament-gift {
+    bottom: 18%;
+  }
+
+  .advent-jose-mascot {
+    width: 5.8rem;
+  }
 }

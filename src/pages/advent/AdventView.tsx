@@ -1,7 +1,14 @@
 import "./advent.css"
+import {
+  CandyCaneIcon,
+  GiftIcon,
+  PineTreeIcon,
+  SnowflakeIcon,
+  StarsIcon,
+} from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { Jose } from "@/components/Jose"
 import { JoseBubble } from "@/components/JoseBubble"
-import { ADVENT_DAYS } from "@/features/advent/calendar"
 import { AdventGrid } from "./components/AdventGrid"
 import { DoorSheet } from "./components/DoorSheet"
 import type { useAdventPage } from "./hooks/useAdventPage"
@@ -13,41 +20,65 @@ export function AdventView({
 }: {
   page: ReturnType<typeof useAdventPage>
 }) {
-  const openedCount = page.doors.filter(
-    (door) => door.state === "opened"
-  ).length
-
   return (
-    <div className="flex flex-col gap-5 pt-5">
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-3 px-4">
-        <JoseBubble text={page.speech.text} tick={page.speech.tick} />
-        <Jose
-          mood={page.speech.mood}
-          tick={page.speech.tick}
-          busy={false}
-          onTouch={page.teaseJose}
-          label="José, gardien du calendrier. Touche-le pour l’entendre."
-          className="size-24"
-        />
-      </div>
-
-      <section
-        aria-label="Calendrier de l’Avent"
-        className="mx-auto w-full max-w-2xl px-4 pb-4"
-      >
-        <div className="flex items-center justify-between gap-2 pb-3">
-          <h2 className="text-sm font-medium text-foreground">
-            Calendrier de l’Avent
+    <div className="advent-layout">
+      <section aria-labelledby="advent-title" className="advent-calendar">
+        <div className="advent-calendar-info">
+          <h2 id="advent-title" className="advent-title">
+            Calendrier de l'Avent
           </h2>
-          <span className="text-xs text-muted-foreground">
-            {openedCount}/{ADVENT_DAYS} ouvertes
-          </span>
+          {!import.meta.env.DEV && page.offline && (
+            <p role="status" className="advent-note">
+              Reconnecte-toi pour ouvrir les cases.
+            </p>
+          )}
         </div>
-        <AdventGrid
-          doors={page.doors}
-          justOpened={page.justOpened}
-          onTap={page.tapDoor}
-        />
+        <div className="advent-scene">
+          <AdventGrid
+            doors={page.doors}
+            justOpened={page.justOpened}
+            onTap={page.tapDoor}
+          />
+
+          <aside className="advent-jose">
+            <div aria-hidden="true" className="advent-ornaments">
+              <HugeiconsIcon
+                icon={StarsIcon}
+                className="advent-ornament advent-ornament-stars"
+                strokeWidth={1.55}
+              />
+              <HugeiconsIcon
+                icon={CandyCaneIcon}
+                className="advent-ornament advent-ornament-cane"
+                strokeWidth={1.55}
+              />
+              <HugeiconsIcon
+                icon={SnowflakeIcon}
+                className="advent-ornament advent-ornament-snow"
+                strokeWidth={1.55}
+              />
+              <HugeiconsIcon
+                icon={GiftIcon}
+                className="advent-ornament advent-ornament-gift"
+                strokeWidth={1.55}
+              />
+              <HugeiconsIcon
+                icon={PineTreeIcon}
+                className="advent-ornament advent-ornament-tree"
+                strokeWidth={1.55}
+              />
+            </div>
+            <JoseBubble text={page.speech.text} tick={page.speech.tick} />
+            <Jose
+              mood={page.speech.mood}
+              tick={page.speech.tick}
+              busy={false}
+              onTouch={page.teaseJose}
+              label="José, gardien du calendrier. Touche-le pour l'entendre."
+              className="advent-jose-mascot"
+            />
+          </aside>
+        </div>
       </section>
 
       <DoorSheet

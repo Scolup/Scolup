@@ -9,6 +9,7 @@ import { getSyncStatus, onSyncStatus } from "@/services/cloudSync"
 import { useRubies } from "@/features/shop/useRubies"
 import { useAdvent } from "@/features/advent/useAdvent"
 import { openDoor, type OpenResult } from "@/features/advent/advent"
+import type { PromoReward } from "@/features/shop/promoCodes"
 import {
   adventActive,
   ADVENT_DAYS,
@@ -33,9 +34,21 @@ import type { JoseMood } from "@/features/shop/vaultLines"
 
 export interface DoorView {
   day: number
-  state: DoorState
+  state: DoorState | "preview"
   fee: number // what opening costs: 0 unless the door is missed
   mystery: boolean // the amount stays hidden until the door opens
+  size: "small" | "tall" | "wide" | "extra-wide" | "large"
+}
+
+function doorSize(reward: PromoReward, mystery: boolean): DoorView["size"] {
+  // The size of a mystery case must not give away what is inside.
+  if (mystery) return "small"
+  if (reward.kind === "bundle") return "large"
+  if (reward.kind !== "rubies") return "wide"
+  if (reward.amount >= 50) return "large"
+  if (reward.amount >= 35) return "extra-wide"
+  if (reward.amount >= 25) return "wide"
+  return reward.amount >= 15 ? "tall" : "small"
 }
 
 export interface AdventSpeech {
@@ -84,13 +97,17 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
 
   const doors: DoorView[] = useMemo(
     () =>
-      ADVENT_DOORS.map(({ day, mystery = false }) => {
-        const state = doorState(day, now, opened)
+      ADVENT_DOORS.map(({ day, reward, mystery = false }) => {
+        const state =
+          import.meta.env.DEV && !opened.includes(day)
+            ? "preview"
+            : doorState(day, now, opened)
         return {
           day,
           state,
           fee: state === "late" ? lateFee(daysLate(day, now)) : 0,
           mystery,
+          size: doorSize(reward, mystery),
         }
       }),
     [now, opened]
@@ -122,6 +139,13 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   }, [onSeeShop])
 
   const run = async (day: number, fee: number) => {
+    if (!import.meta.env.DEV && getSyncStatus().offline) {
+      setNotice({
+        text: "Reconnecte-toi pour ouvrir cette case.",
+        tone: "error",
+      })
+      return
+    }
     setSheet({ day, fee, busy: true, result: null, tick: 0 })
     const result = await openDoor(day, new Date())
     if (result.status !== "ok") {
@@ -141,7 +165,7 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   const tapDoor = (door: DoorView) => {
     if (sheet?.busy) return
     triggerHapticLight()
-    if (door.state === "today") {
+    if (door.state === "today" || door.state === "preview") {
       void run(door.day, 0)
     } else if (door.state === "late") {
       setSheet({

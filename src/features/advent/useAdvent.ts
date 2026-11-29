@@ -1,23 +1,33 @@
 import { useEffect, useState } from "react"
 import { subscribeRubies } from "@/features/shop/rubies"
-import { loadOpenedDays } from "./advent"
+import { loadOpenedDays, previewOpenedDays } from "./advent"
 
-// The doors already opened. Reloads whenever the wallet changes (opening a
-// door goes through reloadRubies, which notifies). `ready` turns true after
-// the first read.
+// Reload when a door is opened locally or the wallet is synced.
 export function useAdvent(): { opened: number[]; ready: boolean } {
   const [opened, setOpened] = useState<number[]>([])
   const [ready, setReady] = useState(false)
+  const preview = previewOpenedDays.use()
 
   useEffect(() => {
-    const load = () =>
-      void loadOpenedDays().then((days) => {
+    if (import.meta.env.DEV) return
+    let latestRead = 0
+    const load = async () => {
+      const read = ++latestRead
+      const days = await loadOpenedDays()
+      if (read === latestRead) {
         setOpened(days)
         setReady(true)
-      })
-    load()
-    return subscribeRubies(load)
+      }
+    }
+    void load()
+    const unsubscribe = subscribeRubies(load)
+    return () => {
+      latestRead++
+      unsubscribe()
+    }
   }, [])
 
-  return { opened, ready }
+  return import.meta.env.DEV
+    ? { opened: preview, ready: true }
+    : { opened, ready }
 }

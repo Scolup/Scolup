@@ -1,12 +1,9 @@
 import { useCallback } from "react"
 import { useSearchParams } from "react-router"
 import { triggerHapticLight } from "@/services/haptics"
+import { ADVENT_TAB } from "@/features/advent/calendar"
 // ADVENT: the only imports of the calendar in the hub's tab logic.
-import {
-  ADVENT_TAB,
-  adventTab,
-  adventTabActive,
-} from "@/pages/advent/AdventTab"
+import { adventTab, adventTabActive } from "@/pages/advent/AdventTab"
 import type { RubisTabDef } from "../components/RubisTabs"
 
 type Tab = "quests" | "shop" | typeof ADVENT_TAB
@@ -17,7 +14,9 @@ const BASE_TABS: readonly RubisTabDef<Tab>[] = [
 ]
 
 function readTab(requested: string | null, adventSeason: boolean): Tab {
-  if (adventSeason && requested === ADVENT_TAB) return ADVENT_TAB
+  if (adventSeason && (requested === ADVENT_TAB || requested === "avent")) {
+    return ADVENT_TAB
+  }
   if (requested === "boutique") return "shop"
   return "quests"
 }
