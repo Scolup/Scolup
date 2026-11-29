@@ -245,6 +245,18 @@ export const SHOP_ITEMS: ShopItem[] = [
       "radial-gradient(120% 120% at 50% 20%, #4f46e5 0%, #818cf8 55%, #fde68a 100%)",
   },
   {
+    id: "accent-jose",
+    kind: "accent",
+    label: "Rouge José",
+    description:
+      "Le rouge rubis de José. Il ne s'achète pas : il se souffle à José.",
+    price: 0,
+    value: "jose",
+    color: "#e11d48",
+    foreground: "#ffffff",
+    secret: true,
+  },
+  {
     id: "theme-evomoyenne",
     kind: "theme",
     label: "Thème Evomoyenne",

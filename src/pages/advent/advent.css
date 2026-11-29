@@ -1,0 +1,64 @@
+/* Calendrier de l'Avent : une grille sobre, sans décor ni boucle animée. Seul
+   le retour d'une case qui vient de s'ouvrir est animé (transform, opacity).
+   Ce fichier n'est chargé qu'avec le calendrier : le supprimer suffit. */
+@keyframes door-open {
+  from {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.advent-door {
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.advent-door[data-state="today"] {
+  border-color: #d9a441;
+  background: #f4cd72;
+  color: #4a2d0e;
+  outline: 2px solid rgb(217 164 65 / 35%);
+  outline-offset: 2px;
+}
+
+.advent-door[data-state="late"] {
+  border-color: #e8b2a8;
+  background: #fae8e4;
+  color: #932f42;
+}
+
+.advent-door[data-state="opened"] {
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary-text);
+}
+
+.advent-door[data-state="locked"],
+.advent-door[data-state="closed"] {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.advent-door[data-state="closed"] {
+  opacity: 0.6;
+}
+
+.advent-fee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
