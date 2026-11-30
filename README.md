@@ -9,7 +9,6 @@
 <p align="center">
   <a href="https://app.scolup.com/"><img src=".github/assets/readme-open.svg" alt="Ouvrir Scolup" /></a>
   <a href="LICENSE.md"><img src=".github/assets/readme-license.svg" alt="Licence AGPL 3.0" /></a>
-  <a href="https://github.com/Scolup/Scolup/releases/latest"><img src=".github/assets/readme-release.svg" alt="Release 2026.11.2" /></a>
   <img src=".github/assets/readme-france.svg" alt="Built in France" />
 </p>
 
