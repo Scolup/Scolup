@@ -9,15 +9,17 @@ import { getSyncStatus, onSyncStatus } from "@/services/cloudSync"
 import { useRubies } from "@/features/shop/useRubies"
 import { useAdvent } from "@/features/advent/useAdvent"
 import { openDoor, type OpenResult } from "@/features/advent/advent"
-import type { PromoReward } from "@/features/shop/promoCodes"
 import {
   adventActive,
-  ADVENT_DAYS,
   ADVENT_DOORS,
   adventToday,
+  CHALET_GIFTS,
+  CHALET_INVITATION_DAY,
+  CHALET_INVITATION_LINE,
   daysLate,
   doorState,
   lateFee,
+  type AdventReward,
   type DoorState,
 } from "@/features/advent/calendar"
 import {
@@ -34,16 +36,18 @@ import type { JoseMood } from "@/features/shop/vaultLines"
 
 export interface DoorView {
   day: number
-  state: DoorState | "preview"
+  state: DoorState
   fee: number // what opening costs: 0 unless the door is missed
   mystery: boolean // the amount stays hidden until the door opens
+  unavailable: boolean
   size: "small" | "tall" | "wide" | "extra-wide" | "large"
 }
 
-function doorSize(reward: PromoReward, mystery: boolean): DoorView["size"] {
+function doorSize(reward: AdventReward, mystery: boolean): DoorView["size"] {
   // The size of a mystery case must not give away what is inside.
   if (mystery) return "small"
-  if (reward.kind === "bundle") return "large"
+  if (reward.kind === "bundle" || reward.kind === "chalet-invitation")
+    return "large"
   if (reward.kind !== "rubies") return "wide"
   if (reward.amount >= 50) return "large"
   if (reward.amount >= 35) return "extra-wide"
@@ -82,7 +86,8 @@ function failureText(result: OpenResult): string {
 
 export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   const rubies = useRubies()
-  const { opened } = useAdvent()
+  const { opened, chaletVisited, chaletGifts } = useAdvent()
+  const giftsRemaining = CHALET_GIFTS.length - chaletGifts.length
   // NOTE: frozen at mount. A screen left open past midnight keeps yesterday's
   // doors until it is reopened; openDoor re-checks with its own clock.
   const [now] = useState(() => new Date())
@@ -98,32 +103,38 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   const doors: DoorView[] = useMemo(
     () =>
       ADVENT_DOORS.map(({ day, reward, mystery = false }) => {
-        const state =
-          import.meta.env.DEV && !opened.includes(day)
-            ? "preview"
-            : doorState(day, now, opened)
+        const state = doorState(day, now, opened)
         return {
           day,
           state,
           fee: state === "late" ? lateFee(daysLate(day, now)) : 0,
           mystery,
+          unavailable: day === CHALET_INVITATION_DAY && giftsRemaining === 0,
           size: doorSize(reward, mystery),
         }
       }),
-    [now, opened]
+    [now, opened, giftsRemaining]
   )
 
   // Until José is touched or a door answers, his line follows the day.
   const today = adventToday(now)
-  const reached24 = today === ADVENT_DAYS || opened.includes(ADVENT_DAYS)
-  const resting: AdventSpeech = reached24
-    ? { text: day24Line(), mood: "idle", tick: 0 }
-    : today !== null && !opened.includes(today)
-      ? { text: todayLine(""), mood: "hint-beckon", tick: 0 }
-      : today !== null && opened.includes(today)
-        ? { text: doneTodayLine(""), mood: "idle", tick: 0 }
-        : { text: adventGreeting(""), mood: "idle", tick: 0 }
-  const speech = spoken ?? resting
+  const resting: AdventSpeech = opened.includes(CHALET_INVITATION_DAY)
+    ? {
+        text: chaletVisited ? "Joyeux Noël !" : CHALET_INVITATION_LINE,
+        mood: "idle",
+        tick: 0,
+      }
+    : today === CHALET_INVITATION_DAY
+      ? { text: day24Line(), mood: "idle", tick: 0 }
+      : today !== null && !opened.includes(today)
+        ? { text: todayLine(""), mood: "hint-beckon", tick: 0 }
+        : today !== null && opened.includes(today)
+          ? { text: doneTodayLine(""), mood: "idle", tick: 0 }
+          : { text: adventGreeting(""), mood: "idle", tick: 0 }
+  const speech =
+    chaletVisited && spoken?.text === CHALET_INVITATION_LINE
+      ? resting
+      : (spoken ?? resting)
 
   const say = (text: string, mood: JoseMood) =>
     setSpoken((previous) => ({
@@ -139,7 +150,7 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   }, [onSeeShop])
 
   const run = async (day: number, fee: number) => {
-    if (!import.meta.env.DEV && getSyncStatus().offline) {
+    if (getSyncStatus().offline) {
       setNotice({
         text: "Reconnecte-toi pour ouvrir cette case.",
         tone: "error",
@@ -150,6 +161,7 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
     const result = await openDoor(day, new Date())
     if (result.status !== "ok") {
       setSheetOpen(false)
+      setSheet(null)
       setNotice({ text: failureText(result), tone: "error" })
       if (result.status === "error") say(adventErrorLine(speech.text), "nope")
       return
@@ -157,15 +169,24 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
     triggerHapticReward()
     celebrate()
     setJustOpened(day)
-    if (day === ADVENT_DAYS) say(day24Line(), "idle")
+    if (day === CHALET_INVITATION_DAY) say(CHALET_INVITATION_LINE, "idle")
     setSheet({ day, fee: result.fee, busy: false, result, tick: 1 })
     setSheetOpen(true)
   }
 
   const tapDoor = (door: DoorView) => {
-    if (sheet?.busy) return
+    if (sheet?.busy || door.unavailable) return
     triggerHapticLight()
-    if (door.state === "today" || door.state === "preview") {
+    if (door.state === "opened" && door.day === CHALET_INVITATION_DAY) {
+      setSheet({
+        day: door.day,
+        fee: 0,
+        busy: false,
+        result: { status: "ok", fee: 0, reward: { kind: "chalet-invitation" } },
+        tick: 1,
+      })
+      setSheetOpen(true)
+    } else if (door.state === "today") {
       void run(door.day, 0)
     } else if (door.state === "late") {
       setSheet({
@@ -199,6 +220,8 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   return {
     active: adventActive(now),
     offline,
+    chaletVisited,
+    giftsRemaining,
     rubies,
     doors,
     speech,

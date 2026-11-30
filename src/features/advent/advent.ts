@@ -1,40 +1,115 @@
 import { periodKey } from "@/features/quests/period"
 import { reloadRubies } from "@/features/shop/rubies"
-import { rewardsOf, type PromoReward } from "@/features/shop/promoCodes"
+import { rewardsOf } from "@/features/shop/promoCodes"
 import { readWallet, writeWallet } from "@/features/shop/walletStore"
 import {
   balanceOf,
   coupon,
   earnNow,
+  hasEarned,
   ownedOf,
   spend,
 } from "@/features/shop/wallet"
-import { createStore } from "@/lib/createStore"
 import { getDB } from "@/services/storage"
 import { markDirty } from "@/services/syncSignal"
 import {
+  adventActive,
   adventId,
   ADVENT_DOORS,
+  CHALET_GIFTS,
+  CHALET_INVITATION_DAY,
   daysLate,
   doorState,
   lateFee,
   lateFeeId,
   openedDays,
   resolveReward,
+  type AdventReward,
 } from "./calendar"
 
-// The dev preview lives for the lifetime of the current page.
-export const previewOpenedDays = createStore<number[]>([])
+const CHALET_DOOR_ID = adventId(CHALET_INVITATION_DAY)
+const CHALET_VISIT_ID = `${CHALET_DOOR_ID}:chalet-visited`
+const chaletGiftId = (id: number) => `${CHALET_DOOR_ID}:chalet-gift:${id}`
+const emptyProgress = {
+  opened: [] as number[],
+  chaletVisited: false,
+  chaletGifts: [] as number[],
+}
 
-export async function loadOpenedDays(): Promise<number[]> {
-  if (import.meta.env.DEV) return previewOpenedDays.get()
+export async function loadAdventProgress() {
   try {
     const db = await getDB()
     const wallet = await readWallet((key) => db.get("shop", key))
-    return openedDays(wallet)
+    return {
+      opened: openedDays(wallet),
+      chaletVisited: hasEarned(wallet, CHALET_VISIT_ID),
+      chaletGifts: CHALET_GIFTS.filter(({ id }) =>
+        hasEarned(wallet, chaletGiftId(id))
+      ).map(({ id }) => id),
+    }
   } catch {
-    return []
+    return emptyProgress
   }
+}
+
+export async function recordChaletVisit() {
+  const db = await getDB()
+  const tx = db.transaction("shop", "readwrite")
+  const wallet = await readWallet((key) => tx.store.get(key))
+  if (
+    !hasEarned(wallet, CHALET_DOOR_ID) ||
+    hasEarned(wallet, CHALET_VISIT_ID)
+  ) {
+    await tx.done
+    return
+  }
+  // Keep the visit synced like an opened door, without crediting rubies.
+  const next = earnNow(
+    wallet,
+    CHALET_VISIT_ID,
+    0,
+    periodKey("weekly", new Date())
+  )
+  await writeWallet(tx.store, next)
+  await tx.done
+  await reloadRubies()
+  markDirty()
+}
+
+export async function collectChaletGift(id: number, now = new Date()) {
+  const gift = CHALET_GIFTS.find((gift) => gift.id === id)
+  if (!gift) return null
+  const { reward } = gift
+  if (!adventActive(now)) return null
+  const db = await getDB()
+  const tx = db.transaction("shop", "readwrite")
+  const wallet = await readWallet((key) => tx.store.get(key))
+  const key = chaletGiftId(id)
+  if (!hasEarned(wallet, CHALET_DOOR_ID) || hasEarned(wallet, key)) {
+    await tx.done
+    return null
+  }
+  let next = wallet
+  if (reward.kind === "price") {
+    next = coupon(
+      next,
+      reward.itemId,
+      Math.min(reward.price, next.coupons[reward.itemId] ?? Infinity)
+    )
+  } else if (reward.kind === "free-item") {
+    next = spend(next, reward.itemId, 0)
+  }
+  next = earnNow(
+    next,
+    key,
+    reward.kind === "rubies" ? reward.amount : 0,
+    periodKey("weekly", now)
+  )
+  await writeWallet(tx.store, next)
+  await tx.done
+  await reloadRubies()
+  markDirty()
+  return reward
 }
 
 export type OpenStatus =
@@ -48,7 +123,7 @@ export type OpenStatus =
 export interface OpenResult {
   status: OpenStatus
   fee: number // rubies charged (or missing, when "poor")
-  reward?: PromoReward // set when "ok": what the door really gave
+  reward?: AdventReward // set when "ok": what the door really gave
 }
 
 // Opens a door in ONE wallet transaction: the "opened" fact, the reward and,
@@ -61,12 +136,6 @@ export async function openDoor(
 ): Promise<OpenResult> {
   const door = ADVENT_DOORS.find((candidate) => candidate.day === day)
   if (!door) return { status: "error", fee: 0 }
-  if (import.meta.env.DEV) {
-    const days = previewOpenedDays.get()
-    if (days.includes(day)) return { status: "opened", fee: 0 }
-    previewOpenedDays.set([...days, day])
-    return { status: "ok", fee: 0, reward: resolveReward(door, []) }
-  }
   try {
     const db = await getDB()
     const tx = db.transaction("shop", "readwrite")
@@ -90,7 +159,9 @@ export async function openDoor(
     const reward = resolveReward(door, ownedOf(wallet))
     let next = wallet
     let rubies = 0
-    for (const part of rewardsOf(reward)) {
+    for (const part of reward.kind === "chalet-invitation"
+      ? []
+      : rewardsOf(reward)) {
       if (part.kind === "rubies") rubies += part.amount
       else if (part.kind === "free-item") next = spend(next, part.itemId, 0)
       else {

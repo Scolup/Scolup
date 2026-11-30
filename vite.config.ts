@@ -67,6 +67,10 @@ export default defineConfig({
       "@": path.resolve(root, "src"),
     },
   },
+  optimizeDeps: {
+    // The chalet loads on demand. Prebundle its libraries before someone opens the invitation.
+    include: ["three", "three/addons/geometries/RoundedBoxGeometry.js"],
+  },
   server: {
     host: true,
     port: 2326,

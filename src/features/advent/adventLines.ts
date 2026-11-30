@@ -19,9 +19,7 @@ const DONE_TODAY = [
   "Rien de plus pour aujourd’hui. À demain !",
 ]
 
-const DAY_24 = [
-  "Tu as empoché beaucoup de rubis ce mois-ci... Vas-tu les dépenser tout de suite, ou les économiser pour de futurs arrivages ?",
-]
+const DAY_24 = ["La dernière case t'attend. Joyeux Noël !"]
 
 const LOCKED = [
   "Pas si vite ! Cette case n’est pas encore à toi.",
@@ -42,7 +40,6 @@ export const adventGreeting = (previous: string) =>
 export const todayLine = (previous: string) => pickDifferent(TODAY, previous)
 export const doneTodayLine = (previous: string) =>
   pickDifferent(DONE_TODAY, previous)
-// Once the 24th is here, José wonders what the student will do with the haul.
 export const day24Line = () => pickDifferent(DAY_24, "")
 export const lockedLine = (previous: string) => pickDifferent(LOCKED, previous)
 export const teaseLine = (previous: string) => pickDifferent(TEASE, previous)

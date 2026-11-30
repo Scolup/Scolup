@@ -11,8 +11,8 @@ import { AppToast } from "@/components/AppToast"
 import { AnimatedNumber } from "@/components/AnimatedNumber"
 import { EmptyState } from "@/components/EmptyState"
 import { ShopView } from "@/pages/shop/ShopView"
-// ADVENT: the only imports of the calendar on this page.
 import { AdventOpenedCount, AdventTab } from "@/pages/advent/AdventTab"
+import { ChaletDialog } from "@/pages/advent/chalet/ChaletDialog"
 import { ADVENT_TAB } from "@/features/advent/calendar"
 import { IncomeRules } from "./components/IncomeRules"
 import { PromoDrawer } from "./components/PromoDrawer"
@@ -30,8 +30,8 @@ export function RubiesPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const hasQuests = page.groups.length > 0 || page.achieved.length > 0
   const [offline, setOffline] = useState(() => getSyncStatus().offline)
-  const previewAdvent = import.meta.env.DEV && tab === ADVENT_TAB
   const [codeOpen, setCodeOpen] = useState(false)
+  const [chaletOpen, setChaletOpen] = useState(false)
   useEffect(() => onSyncStatus(() => setOffline(getSyncStatus().offline)), [])
 
   // All tabs share the scroll container: a switch always starts back at the top.
@@ -46,7 +46,12 @@ export function RubiesPage() {
       transition={{ duration: 0.18, ease: [0.25, 0.1, 0.15, 1] }}
       className="fixed inset-0 z-30 flex flex-col bg-background"
     >
-      <header className="shrink-0 border-b border-border">
+      <header
+        inert={chaletOpen}
+        aria-hidden={chaletOpen || undefined}
+        data-chalet-open={chaletOpen}
+        className="shrink-0 border-b border-border transition-opacity duration-300 data-[chalet-open=true]:opacity-0 motion-reduce:transition-none"
+      >
         <div className="flex items-center gap-2 px-4 pt-4 pb-2">
           <Button
             variant="ghost"
@@ -106,8 +111,12 @@ export function RubiesPage() {
         </div>
       </header>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        {offline && !previewAdvent ? (
+      <div
+        ref={scrollRef}
+        inert={chaletOpen}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        {offline ? (
           <div className="flex min-h-[60vh] items-center justify-center px-4">
             <EmptyState
               media={
@@ -166,9 +175,14 @@ export function RubiesPage() {
         ) : tab === "shop" ? (
           <ShopView />
         ) : (
-          <AdventTab onSeeShop={() => changeTab("shop")} />
+          <AdventTab
+            onSeeShop={() => changeTab("shop")}
+            onAcceptInvitation={() => setChaletOpen(true)}
+          />
         )}
       </div>
+
+      <ChaletDialog open={chaletOpen} onOpenChange={setChaletOpen} />
 
       <PromoDrawer
         open={codeOpen}

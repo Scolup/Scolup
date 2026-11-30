@@ -17,8 +17,10 @@ import type { useAdventPage } from "./hooks/useAdventPage"
 // price note, without the frame of a standalone screen.
 export function AdventView({
   page,
+  onAcceptInvitation,
 }: {
   page: ReturnType<typeof useAdventPage>
+  onAcceptInvitation: () => void
 }) {
   return (
     <div className="advent-layout">
@@ -27,7 +29,7 @@ export function AdventView({
           <h2 id="advent-title" className="advent-title">
             Calendrier de l'Avent
           </h2>
-          {!import.meta.env.DEV && page.offline && (
+          {page.offline && (
             <p role="status" className="advent-note">
               Reconnecte-toi pour ouvrir les cases.
             </p>
@@ -86,10 +88,13 @@ export function AdventView({
         open={page.sheetOpen}
         rubies={page.rubies}
         lateText={page.lateText}
+        returningToChalet={page.chaletVisited}
+        giftsRemaining={page.giftsRemaining}
         onOpenChange={(open) => !open && page.closeSheet()}
         onConfirm={page.confirm}
         onReplay={page.replay}
         onSeeShop={page.openShop}
+        onAcceptInvitation={onAcceptInvitation}
       />
     </div>
   )

@@ -9,6 +9,8 @@ interface ThemeState {
   setAccentColor: (color: string) => void
   decoTheme: string
   setDecoTheme: (value: string) => void
+  joseAccessory: string
+  setJoseAccessory: (value: string) => void
 }
 
 // Keep the context shared when Vite reloads the provider component.

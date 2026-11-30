@@ -7,6 +7,10 @@
 import { daysUntil, toDayKey } from "@/lib/dates"
 import { hasEarned, type Wallet } from "@/features/shop/wallet"
 import {
+  JOSE_CHRISTMAS_HAT,
+  NEW_YEAR_THEME_ITEM,
+} from "@/features/shop/decoThemes"
+import {
   rewardsOf,
   type PromoReward,
   type SimpleReward,
@@ -14,6 +18,15 @@ import {
 
 export const ADVENT_TAB = "advent"
 export const ADVENT_DAYS = 24
+export const CHALET_INVITATION_DAY = ADVENT_DAYS
+export const CHALET_GIFTS: readonly { id: number; reward: SimpleReward }[] = [
+  { id: 1, reward: { kind: "free-item", itemId: JOSE_CHRISTMAS_HAT } },
+  { id: 2, reward: { kind: "rubies", amount: 100 } },
+  { id: 3, reward: { kind: "price", itemId: "accent-bordeaux", price: 50 } },
+  { id: 4, reward: { kind: "rubies", amount: 200 } },
+  { id: 5, reward: { kind: "free-item", itemId: NEW_YEAR_THEME_ITEM } },
+]
+export const CHALET_INVITATION_LINE = "Je t’invite dans mon chalet !"
 const YEAR = 2026
 const DECEMBER = 11
 
@@ -30,9 +43,11 @@ export const OLD_FEE = 50
 // What an item the student already owns turns into.
 const OWNED_FALLBACK_RUBIES = 15
 
+export type AdventReward = PromoReward | { kind: "chalet-invitation" }
+
 export interface AdventDoor {
   day: number
-  reward: PromoReward
+  reward: AdventReward
   // The door hides its amount behind a "?" until it is opened.
   mystery?: boolean
   // A coupon door: if its item is already owned, offer these in order.
@@ -184,9 +199,9 @@ export const ADVENT_DOORS: readonly AdventDoor[] = [
     message: "Demain, c’est la grande case. Je n’en dors plus.",
   },
   {
-    day: 24,
-    reward: rubies(100),
-    message: "Joyeux Noël. Cent rubis, bien comptés, rien que pour toi.",
+    day: CHALET_INVITATION_DAY,
+    reward: { kind: "chalet-invitation" },
+    message: CHALET_INVITATION_LINE,
   },
 ]
 
@@ -252,7 +267,8 @@ export function doorState(
 export function resolveReward(
   door: AdventDoor,
   owned: readonly string[]
-): PromoReward {
+): AdventReward {
+  if (door.reward.kind === "chalet-invitation") return door.reward
   const ownedSet = new Set(owned)
   const parts = rewardsOf(door.reward).map((part): SimpleReward => {
     if (part.kind === "rubies" || !ownedSet.has(part.itemId)) return part

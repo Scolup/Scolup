@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils"
 import type { JoseMood } from "@/features/shop/vaultLines"
+import { JOSE_CHRISTMAS_HAT } from "@/features/shop/decoThemes"
+import { useTheme } from "./themeContext"
 
 // Fixed colours (not theme tokens): the primary colour flips between light and
 // dark mode, and José has to stay a ruby-red padlock on both.
@@ -19,6 +21,36 @@ const SPARKS = [
 const SPARK_PATH =
   "M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5 Z"
 
+export function JoseChristmasHat() {
+  return (
+    <g data-jose-hat>
+      <path
+        d="M140 93C148 77 156 66 166 69c13 3 21 17 20 30l-9 1c-1-8-4-13-10-17 1 9-3 17-9 24Z"
+        fill="#e52b43"
+        stroke="#ad1630"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M141 93Q152 96 159 107"
+        fill="none"
+        stroke="#e8d8dc"
+        strokeWidth="11"
+        strokeLinecap="round"
+      />
+      <path
+        d="M141 91Q152 94 160 105"
+        fill="none"
+        stroke="#fff9f3"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <circle cx="181" cy="101" r="8" fill="#eee0e5" />
+      <circle cx="180" cy="99.5" r="6.25" fill="#fff9f3" />
+    </g>
+  )
+}
+
 // José, keeper of the vault: a padlock with a face. The mood (data-mood)
 // drives his face and pose in index.css. `tick` re-keys the svg so a repeated
 // mood plays its one-shot animation again. `viewBox` lets smaller uses crop to
@@ -34,6 +66,7 @@ export function JoseFigure({
   viewBox?: string
   className?: string
 }) {
+  const { joseAccessory } = useTheme()
   return (
     <svg
       key={tick}
@@ -53,6 +86,7 @@ export function JoseFigure({
             />
           </g>
           <rect x="40" y="92" width="120" height="98" rx="30" fill={BODY} />
+          {joseAccessory === JOSE_CHRISTMAS_HAT && <JoseChristmasHat />}
 
           {EYES.map(({ x, side }) => (
             <g key={side} className={`jose-eye-${side}`}>

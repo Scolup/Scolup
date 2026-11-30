@@ -6,8 +6,8 @@ import { DECO_THEMES, isDecoThemeId } from "@/features/shop/decoThemes"
 
 // The active deco theme (shop "thèmes"). A theme is a whole-app identity, not
 // a sticker pack: its hue repaints every surface (see ThemeProvider),
-// <DecoParticles /> lays its weather over every screen (only Christmas has
-// one), <DecoMotif /> gives the home hero a stronger signature. Both render nothing
+// <DecoParticles /> lays its weather over every screen, <DecoMotif /> gives
+// the home hero a stronger signature. Both render nothing
 // when no theme is active. The reward celebration lives in RewardBurst.
 
 // The December snowfall, far layer to near. Far flakes are small, faint and
@@ -76,27 +76,58 @@ export function DecoMotif() {
         icon={motif}
         style={{ color: accent }}
         className="size-56"
+        data-deco-motif={decoTheme}
       />
     </span>
   )
 }
 
-// The app-wide weather. Only the Christmas theme has one: a fixed overlay
+// The app-wide weather: a fixed overlay
 // mounted once at the App root, above the page content but below drawers
 // (z-50) and toasts (z-60). Pointer events pass through.
 export function DecoParticles() {
   const { decoTheme } = useTheme()
   if (!isDecoThemeId(decoTheme)) return null
-  if (!DECO_THEMES[decoTheme].snow) return null
+  const { snow, confetti } = DECO_THEMES[decoTheme]
+  if (!snow && !confetti) return null
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-10 overflow-hidden motion-reduce:hidden"
     >
-      <Snow />
+      {snow ? <Snow /> : <Confetti />}
     </div>
   )
+}
+
+const CONFETTI_COLORS = ["#b39be9", "#f0a3ab", "#e7b858", "#8dbbfa", "#82c5ae"]
+const CONFETTI = Array.from({ length: 22 }, (_, index) => ({
+  left: `${(index * 37 + 4) % 98}%`,
+  color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+  duration: `${13 + ((index * 7) % 14)}s`,
+  delay: `-${(index * 13 + 5) % 27}s`,
+  sway: `${index % 2 ? 72 : -55}px`,
+  width: `${4 + (index % 4)}px`,
+}))
+
+function Confetti() {
+  return CONFETTI.map(({ left, color, duration, delay, sway, width }) => (
+    <span
+      key={left}
+      data-new-year-confetti
+      className="absolute -top-4 h-2.5 rounded-[1px] opacity-75"
+      style={
+        {
+          left,
+          backgroundColor: color,
+          width,
+          "--confetti-sway": sway,
+          animation: `new-year-confetti ${duration} linear ${delay} infinite`,
+        } as CSSProperties
+      }
+    />
+  ))
 }
 
 // Plain snow circles, no glow: slate-tinted in the light and white in the

@@ -5,6 +5,7 @@ import {
   adventActive,
 } from "@/features/advent/calendar"
 import { useAdvent } from "@/features/advent/useAdvent"
+import { recordChaletVisit } from "@/features/advent/advent"
 import { AdventView } from "./AdventView"
 import { useAdventPage } from "./hooks/useAdventPage"
 
@@ -14,7 +15,7 @@ import { useAdventPage } from "./hooks/useAdventPage"
 export const adventTab = { value: ADVENT_TAB, label: "Avent" } as const
 
 export function adventTabActive(now: Date): boolean {
-  return import.meta.env.DEV || adventActive(now)
+  return adventActive(now)
 }
 
 export function AdventOpenedCount() {
@@ -33,11 +34,30 @@ export function AdventOpenedCount() {
   )
 }
 
-export function AdventTab({ onSeeShop }: { onSeeShop: () => void }) {
+export function AdventTab({
+  onSeeShop,
+  onAcceptInvitation,
+}: {
+  onSeeShop: () => void
+  onAcceptInvitation: () => void
+}) {
   const page = useAdventPage({ onSeeShop })
   return (
     <>
-      <AdventView page={page} />
+      <AdventView
+        page={page}
+        onAcceptInvitation={() => {
+          page.closeSheet()
+          if (!page.chaletVisited)
+            void recordChaletVisit().catch((error: unknown) => {
+              console.warn(
+                "Impossible d’enregistrer l’invitation au chalet",
+                error
+              )
+            })
+          onAcceptInvitation()
+        }}
+      />
       <AppToast
         message={page.notice?.text ?? null}
         tone={page.notice?.tone}

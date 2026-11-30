@@ -781,3 +781,12 @@
   }
 }
 
+@keyframes new-year-confetti {
+  from {
+    transform: translate3d(0, -2vh, 0) rotateZ(10deg) rotateY(0deg);
+  }
+  to {
+    transform: translate3d(var(--confetti-sway), 110dvh, 0) rotateZ(410deg) rotateY(660deg);
+  }
+}
+

@@ -10,10 +10,19 @@
   min-height: 100%;
   gap: clamp(1rem, 2.5vw, 2.5rem);
   padding: clamp(1.2rem, 2.6vw, 2rem) max(1rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
   background:
-    radial-gradient(ellipse at bottom left, var(--advent-glow-left), transparent 53%),
-    radial-gradient(ellipse at bottom right, var(--advent-glow-right), transparent 51%),
+    radial-gradient(
+      ellipse at bottom left,
+      var(--advent-glow-left),
+      transparent 53%
+    ),
+    radial-gradient(
+      ellipse at bottom right,
+      var(--advent-glow-right),
+      transparent 51%
+    ),
     linear-gradient(to top, var(--advent-glow-base), transparent 78%);
 }
 
@@ -162,7 +171,8 @@
   grid-column: span 3;
 }
 
-.advent-grid li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
+.advent-grid
+  li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
   --advent-max-tilt: 3deg;
 }
 
@@ -194,7 +204,8 @@
   justify-content: center;
   gap: 0.1rem;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--advent-ink) 14%, var(--advent-paper));
+  border: 1px solid
+    color-mix(in srgb, var(--advent-ink) 14%, var(--advent-paper));
   border-radius: clamp(0.67rem, 1.12vw, 1rem);
   background-color: var(--advent-paper);
   color: var(--advent-ink);
@@ -262,7 +273,9 @@
   padding-bottom: 12%;
 }
 
-.advent-grid li:is([data-size="wide"], [data-size="extra-wide"]) .advent-door-art {
+.advent-grid
+  li:is([data-size="wide"], [data-size="extra-wide"])
+  .advent-door-art {
   right: 9%;
   bottom: 50%;
   width: clamp(1rem, 23%, 2.15rem);
@@ -288,7 +301,9 @@
   gap: 0.13rem;
 }
 
-.advent-grid li:is([data-size="tall"], [data-size="wide"], [data-size="extra-wide"]) .advent-door-number {
+.advent-grid
+  li:is([data-size="tall"], [data-size="wide"], [data-size="extra-wide"])
+  .advent-door-number {
   font-size: 1.12em;
 }
 
@@ -410,17 +425,32 @@
 }
 
 @keyframes door-open {
-  from { opacity: 0.6; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes advent-drop {
-  from { opacity: 0; transform: translate3d(0, -1.75rem, 0); }
-  70% { opacity: 1; transform: translate3d(0, 0.25rem, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, -1.75rem, 0);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 0.25rem, 0);
+  }
 }
 
 @keyframes advent-icon-drop {
-  from { opacity: 0; transform: translate3d(0, -0.75rem, 0) scale(0.85); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.75rem, 0) scale(0.85);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -442,7 +472,8 @@
     --advent-max-tilt: 6deg;
   }
 
-  .advent-grid li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
+  .advent-grid
+    li:is([data-size="wide"], [data-size="extra-wide"], [data-size="large"]) {
     --advent-max-tilt: 2.4deg;
   }
 }

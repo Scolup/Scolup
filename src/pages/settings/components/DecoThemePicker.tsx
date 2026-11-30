@@ -1,4 +1,5 @@
 import { m } from "motion/react"
+import type { ReactNode } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
@@ -72,7 +73,7 @@ export function DecoThemePicker({
   )
 }
 
-function DecoSwatch({
+export function DecoSwatch({
   label,
   icon,
   color,
@@ -80,6 +81,7 @@ function DecoSwatch({
   foreground,
   active,
   onTap,
+  art,
 }: {
   label: string
   icon?: NonNullable<ReturnType<typeof shopItemIcon>>["icon"]
@@ -88,6 +90,7 @@ function DecoSwatch({
   foreground?: string
   active: boolean
   onTap: () => void
+  art?: ReactNode
 }) {
   return (
     <m.button
@@ -112,20 +115,23 @@ function DecoSwatch({
         }
         className={cn(
           "flex size-12 items-center justify-center rounded-2xl",
-          icon
-            ? ""
-            : "border-2 border-dashed border-border/70 text-muted-foreground",
+          art
+            ? "border border-border/70 bg-muted"
+            : icon
+              ? "border border-border/60"
+              : "border-2 border-dashed border-border/70 text-muted-foreground",
           active && "ring-2 ring-foreground ring-offset-2"
         )}
       >
-        {icon ? (
-          <HugeiconsIcon icon={icon} className="size-6" />
-        ) : (
-          <span className="h-0.5 w-4 rounded-full bg-current opacity-70" />
-        )}
+        {art ??
+          (icon ? (
+            <HugeiconsIcon icon={icon} className="size-6" />
+          ) : (
+            <span className="h-0.5 w-4 rounded-full bg-current opacity-70" />
+          ))}
       </span>
       <span className="truncate text-xs text-muted-foreground">
-        {label.replace(/^Thème /, "")}
+        {label === "Aucun accessoire" ? "Aucun" : label.replace(/^Thème /, "")}
       </span>
     </m.button>
   )

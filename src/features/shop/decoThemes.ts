@@ -9,6 +9,7 @@ import {
   GameController01Icon,
   GiftIcon,
   Mortarboard01Icon,
+  PartyPopperIcon,
   PumpkinIcon,
   TrophyIcon,
 } from "@hugeicons/core-free-icons"
@@ -20,8 +21,11 @@ export type DecoThemeId =
   | "school"
   | "halloween2026"
   | "evomoyenne"
+  | "nouvel-an"
 
 export type DecoIcon = typeof GiftIcon
+export const JOSE_CHRISTMAS_HAT = "jose-bonnet-noel"
+export const NEW_YEAR_THEME_ITEM = "theme-nouvel-an"
 
 // The Scolup logo, redrawn for the 24x24 Hugeicons viewBox: the theme signs
 // itself with the app's own mark.
@@ -47,11 +51,18 @@ export interface DecoThemeDef {
   // The app-wide weather: soft snowflakes falling over every screen. Only
   // the Christmas theme has one; the other themes are colors and a motif.
   snow?: boolean
+  confetti?: boolean
   // The signature icon: shop logo, preview, home hero.
   motif: DecoIcon
 }
 
 export const DECO_THEMES: Record<DecoThemeId, DecoThemeDef> = {
+  "nouvel-an": {
+    label: "Thème Nouvel An",
+    accent: "#d9b677",
+    confetti: true,
+    motif: PartyPopperIcon,
+  },
   noel: {
     label: "Thème Noël",
     accent: "#ef4444",

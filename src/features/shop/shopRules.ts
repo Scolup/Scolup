@@ -4,7 +4,12 @@
 //                place that applies it, like the accent picker does.)
 
 import { GiftIcon } from "@hugeicons/core-free-icons"
-import { type DecoThemeId, DECO_THEMES, isDecoThemeId } from "./decoThemes"
+import {
+  type DecoThemeId,
+  DECO_THEMES,
+  isDecoThemeId,
+  NEW_YEAR_THEME_ITEM,
+} from "./decoThemes"
 
 // Base shape of a catalog entry; every `kind` extends it.
 interface BaseShopItem {
@@ -36,6 +41,18 @@ export interface ThemeShopItem extends BaseShopItem {
 export type ShopItem = AccentShopItem | ThemeShopItem
 
 export const SHOP_ITEMS: ShopItem[] = [
+  {
+    id: NEW_YEAR_THEME_ITEM,
+    kind: "theme",
+    label: DECO_THEMES["nouvel-an"].label,
+    description:
+      "Une pluie de confettis lilas, pêche et dorés pour fêter la nouvelle année.",
+    price: 0,
+    value: "nouvel-an",
+    color: DECO_THEMES["nouvel-an"].accent,
+    foreground: "#422f20",
+    secret: true,
+  },
   // ---- Avant-première Noël (du 12 nov au 26 déc 2026) ---------------------
   {
     id: "accent-sapin",

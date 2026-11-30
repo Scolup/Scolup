@@ -15,11 +15,11 @@ import {
   StarIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
+import { CHALET_INVITATION_DAY } from "@/features/advent/calendar"
 import type { DoorView } from "../hooks/useAdventPage"
 
 function doorLabel(door: DoorView): string {
   const base = `Case ${door.day}${door.mystery ? ", surprise" : ""}`
-  if (door.state === "preview") return `${base}, à ouvrir`
   if (door.state === "today") return `${base}, à ouvrir aujourd’hui`
   if (door.state === "late") {
     return `${base}, manquée, s’ouvre contre ${door.fee} rubis`
@@ -64,7 +64,7 @@ const DOOR_ART: Record<number, DoorArt> = {
   21: { paper: "pine", icon: MoonStarIcon },
   22: { paper: "pine", icon: SnowflakeIcon },
   23: { paper: "gold", icon: GiftIcon },
-  24: { paper: "red", icon: PineTreeIcon },
+  [CHALET_INVITATION_DAY]: { paper: "red", icon: PineTreeIcon },
 }
 
 export function AdventGrid({
@@ -93,8 +93,14 @@ export function AdventGrid({
           >
             <button
               type="button"
+              id={
+                day === CHALET_INVITATION_DAY
+                  ? "advent-invitation-door"
+                  : undefined
+              }
               onClick={() => onTap(door)}
               aria-label={doorLabel(door)}
+              aria-disabled={door.unavailable || undefined}
               data-state={door.state}
               data-paper={art.paper}
               className={cn(
