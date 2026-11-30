@@ -41,6 +41,13 @@ jobs:
 
       - run: bun install --ignore-scripts
 
+      # Un seul secret opaque : les noms des variables VITE_PROMO_* contiennent
+      # les codes, ils ne doivent pas apparaître dans ce dépôt public.
+      - name: Restore promo codes
+        env:
+          PROMO_CODES_ENV: ${{ secrets.PROMO_CODES_ENV }}
+        run: printf '%s\n' "$PROMO_CODES_ENV" > .env
+
       - name: Build
         run: bun run build
 

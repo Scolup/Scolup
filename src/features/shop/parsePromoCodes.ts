@@ -60,7 +60,12 @@ export function parsePromoCodes(
 ): readonly PromoCode[] {
   const codes: PromoCode[] = []
   for (const [key, value] of Object.entries(env)) {
-    if (!key.startsWith("VITE_PROMO_") || typeof value !== "string") continue
+    if (
+      !key.startsWith("VITE_PROMO_") ||
+      typeof value !== "string" ||
+      !value.trim()
+    )
+      continue
     const fields = value
       .split(/(?<!\\)\|/)
       .map((field) => field.trim().replace(/\\\|/g, "|"))
