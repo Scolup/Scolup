@@ -1,5 +1,6 @@
 import path from "path"
 import { execSync } from "node:child_process"
+import { realpathSync } from "node:fs"
 import { createRequire } from "node:module"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -9,6 +10,10 @@ import { VitePWA } from "vite-plugin-pwa"
 const { version } = createRequire(import.meta.url)("./package.json") as {
   version: string
 }
+
+// Keep relative and aliased imports on the same URL on Windows, even if the
+// terminal opened the checkout using a different case.
+const root = realpathSync.native(import.meta.dirname)
 
 // The build id is the commit Scolup was built from, so a released CalVer version
 // can still be told apart from the next rebuild of it.
@@ -27,6 +32,7 @@ function commitHash(): string {
 }
 
 export default defineConfig({
+  root,
   plugins: [
     react(),
     tailwindcss(),
@@ -58,7 +64,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "./src"),
+      "@": path.resolve(root, "src"),
     },
   },
   server: {

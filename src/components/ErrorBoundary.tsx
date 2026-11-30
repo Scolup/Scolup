@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AlertCircleIcon } from "@hugeicons/core-free-icons"
+import { revealRoute } from "@/services/splash"
 import { Button } from "./ui/button"
 
 // Dernier filet de sécurité : une erreur de rendu n'importe où dans l'arbre
@@ -15,6 +16,10 @@ export class ErrorBoundary extends Component<
 
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true }
+  }
+
+  componentDidCatch() {
+    revealRoute()
   }
 
   render() {

@@ -109,8 +109,7 @@ export interface SyncStatus {
   state: "idle" | "syncing" | "error"
   lastSync: number | null
   error?: string
-  // "pending" tant que le premier passage n'a pas abouti : l'app reste sur le
-  // splash. "done" dès qu'on peut afficher l'état local, synchronisé ou non.
+  // "done" dès que le premier passage a donné un résultat, même en cas d'échec.
   startup: "pending" | "done"
   // Cloud injoignable : la boutique et les quêtes restent fermées pour ne pas
   // afficher un état local qui n'a pas été fusionné.
@@ -310,18 +309,19 @@ export async function syncNow(): Promise<void> {
       offline: false,
     })
   } catch (error) {
-    // Hors ligne, cloud absent, session expirée... : l'app reste utilisable
-    // en local. Un autre échec garde le splash et retente le premier passage.
+    // La première tentative peut échouer alors que le navigateur est en ligne.
+    // On affiche l'app et, pour ces erreurs, on retente une fois en arrière-plan.
     const message = error instanceof Error ? error.message : String(error)
     const offline = isOfflineFailure(error)
+    const firstPass = status.startup === "pending"
     console.error("[sync] syncNow error:", message)
     updateStatus({
       state: "error",
       error: message,
-      offline: offline || status.offline,
-      startup: offline ? "done" : status.startup,
+      offline: offline || firstPass || status.offline,
+      startup: "done",
     })
-    if (!offline && status.startup === "pending") scheduleStartupRetry()
+    if (!offline && firstPass) scheduleStartupRetry()
   } finally {
     running = false
   }

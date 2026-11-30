@@ -50,6 +50,7 @@
       .dark #splash {
         /* Same token as --background in dark mode (src/index.css). */
         background: oklch(0.148 0.004 228.8);
+        color: #f6f6f6;
       }
       /* loader.svg has no fill, so it paints black and needs inverting. */
       .dark #splash img {
@@ -60,13 +61,75 @@
         pointer-events: none;
         transition: opacity 200ms ease-out;
       }
+      #splash.is-failed img {
+        display: none;
+      }
+      #splash-recovery {
+        box-sizing: border-box;
+        width: min(100%, 28rem);
+        padding: 24px;
+        text-align: center;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+      #splash-recovery h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+      #splash-retry {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1px solid currentColor;
+        border-radius: 12px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
     <div id="splash">
       <img src="/logos/loader.svg" alt="" aria-hidden="true" />
+      <div id="splash-recovery" role="alert" hidden>
+        <h1>Scolup n’a pas pu démarrer</h1>
+        <p id="splash-recovery-message"></p>
+        <button id="splash-retry" type="button">Réessayer</button>
+      </div>
     </div>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (() => {
+        const splash = document.querySelector("#splash")
+        const recovery = document.querySelector("#splash-recovery")
+        const message = document.querySelector("#splash-recovery-message")
+        let timeout
+
+        function showRecovery(text) {
+          if (!splash.isConnected || splash.classList.contains("is-leaving")) return
+          clearTimeout(timeout)
+          message.textContent = text
+          recovery.hidden = false
+          splash.classList.add("is-failed")
+        }
+
+        document.querySelector("#splash-retry").addEventListener("click", () => {
+          location.reload()
+        })
+        window.addEventListener("scolup:storage-blocked", () => {
+          showRecovery("Un autre onglet Scolup bloque l’accès aux données locales. Ferme les autres onglets Scolup pour continuer.")
+        })
+        window.addEventListener("scolup:startup-error", () => {
+          showRecovery("Un fichier de l’application n’a pas pu se charger. Recharge la page pour réessayer.")
+        })
+        timeout = setTimeout(() => {
+          showRecovery("Le chargement prend trop de temps. Réessaie de lancer l’application.")
+        }, 12000)
+      })()
+    </script>
+    <script type="module">
+      import("/src/main.tsx").catch(() => {
+        window.dispatchEvent(new Event("scolup:startup-error"))
+      })
+    </script>
   </body>
 </html>

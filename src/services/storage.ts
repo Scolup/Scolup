@@ -39,11 +39,23 @@ interface ScolupDB extends DBSchema {
   }
 }
 
-let dbInstance: IDBPDatabase<ScolupDB> | null = null
+let dbPromise: Promise<IDBPDatabase<ScolupDB>> | null = null
 
 export async function getDB(): Promise<IDBPDatabase<ScolupDB>> {
-  if (!dbInstance) {
-    dbInstance = await openDB<ScolupDB>("scolup", 6, {
+  if (!dbPromise) {
+    dbPromise = openDB<ScolupDB>("scolup", 6, {
+      blocked() {
+        window.dispatchEvent(new Event("scolup:storage-blocked"))
+      },
+      blocking(_version, _nextVersion, event) {
+        // Release the handle so another tab can complete its upgrade.
+        const db = event.target as IDBDatabase
+        db.close()
+        dbPromise = null
+      },
+      terminated() {
+        dbPromise = null
+      },
       upgrade(db, oldVersion) {
         if (oldVersion < 1) db.createObjectStore("settings")
         else if (!db.objectStoreNames.contains("settings")) {
@@ -62,9 +74,12 @@ export async function getDB(): Promise<IDBPDatabase<ScolupDB>> {
           db.createObjectStore("meta")
         }
       },
+    }).catch((error: unknown) => {
+      dbPromise = null
+      throw error
     })
   }
-  return dbInstance
+  return dbPromise
 }
 
 export async function setSetting(

@@ -22,15 +22,8 @@ const Privacy = lazyPage(loaders.privacy, "Privacy")
 const Security = lazyPage(loaders.security, "Security")
 const Mentions = lazyPage(loaders.mentions, "Mentions")
 
-// Unmounting is the "content arrived" signal: both places below stand in for a
-// route that hasn't rendered yet, and the splash only makes sense while one of
-// them is on screen. Nothing is painted on top of the splash: it already shows
-// the Scolup loader, so the fallback stays invisible.
-function Loading() {
-  useEffect(() => {
-    return () => revealRoute()
-  }, [])
-
+function RouteReady() {
+  useEffect(revealRoute, [])
   return null
 }
 
@@ -46,9 +39,7 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <Loading />
-      </div>
+      <div className="flex min-h-dvh items-center justify-center bg-background" />
     )
   }
 
@@ -58,13 +49,7 @@ export default function App() {
   return (
     <div className="flex min-h-dvh">
       <DecoParticles />
-      <Suspense
-        fallback={
-          <div className="flex w-full items-center justify-center">
-            <Loading />
-          </div>
-        }
-      >
+      <Suspense fallback={null}>
         <Routes>
           <Route
             path="/onboarding/*"
@@ -91,6 +76,7 @@ export default function App() {
             }
           />
         </Routes>
+        <RouteReady />
       </Suspense>
     </div>
   )

@@ -1,11 +1,15 @@
 import { useEffect } from "react"
 
+const MAX_DATA_WAIT_MS = 5000
 let revealed = false
-// 1 stands for the route itself, released by revealRoute(). Widgets add to it
-// while their data is in flight; the splash only goes once it reaches zero.
-let pending = 1
+let routeReady = false
+let pending = 0
+let deadline: ReturnType<typeof setTimeout> | undefined
 
 function remove() {
+  if (revealed) return
+  revealed = true
+  clearTimeout(deadline)
   const splash = document.getElementById("splash")
   if (!splash) return
   splash.classList.add("is-leaving")
@@ -18,25 +22,17 @@ function settle() {
   // Deferred to a task: a widget's cleanup runs before its siblings have
   // registered, so a synchronous check would see a premature zero.
   setTimeout(() => {
-    if (revealed || pending > 0) return
-    revealed = true
-    // No artificial minimum: the splash goes as soon as the route and its
-    // data are ready. With a warm cache that's roughly the bundle parse +
-    // first paint (~600 ms max), with nothing added on top.
-    remove()
+    if (routeReady && pending === 0) remove()
   }, 0)
 }
 
-function done() {
-  pending = Math.max(0, pending - 1)
-  settle()
-}
-
-// The splash sits in index.html so it paints before the CSS and JS bundles
-// land. Drop it once the route and the data it displays are both ready, with
-// no added delay.
+// Once the route is mounted, background requests have a limited time to
+// finish before their own loading states take over.
 export function revealRoute() {
-  done()
+  if (routeReady) return
+  routeReady = true
+  deadline = setTimeout(remove, MAX_DATA_WAIT_MS)
+  settle()
 }
 
 // Hold the splash while `loading` is true, so it stays up until this widget has
@@ -44,8 +40,11 @@ export function revealRoute() {
 // under StrictMode's mount/unmount/mount and on route changes.
 export function useSplashTask(loading: boolean) {
   useEffect(() => {
-    if (!loading) return
+    if (!loading || revealed) return
     pending++
-    return () => done()
+    return () => {
+      pending--
+      settle()
+    }
   }, [loading])
 }

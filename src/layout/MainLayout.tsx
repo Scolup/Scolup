@@ -14,8 +14,6 @@ import {
 import { renewTokenExpiredStore } from "@/services/apiErrorStore"
 import {
   beginStartupSync,
-  getSyncStatus,
-  onSyncStatus,
   startCloudSync,
   useSyncStatus,
 } from "@/services/cloudSync"
@@ -140,10 +138,7 @@ export function MainLayout({
   // La feuille de reconnexion est sous le splash : ne pas le maintenir quand
   // Litedirecte attend de nouveaux identifiants.
   const renewExpired = renewTokenExpiredStore.use()
-  const [syncReady, setSyncReady] = useState(
-    () => syncStatus.startup === "done" && !syncStatus.offline
-  )
-  useSplashTask(!syncReady && !renewExpired)
+  useSplashTask(syncStatus.startup === "pending" && !renewExpired)
 
   useEffect(() => {
     return subscribeQuestToast((toast) => {
@@ -170,20 +165,10 @@ export function MainLayout({
     return () => window.clearTimeout(timer)
   }, [])
 
-  // Synchronisation des réglages, rubis et quêtes entre appareils. Le splash
-  // reste affiché jusqu'au premier passage, sauf si l'appareil est hors ligne
-  // (auquel cas l'état local n'est pas fusionné : on affiche l'état vide).
+  // Les pages peuvent s'afficher dès le premier résultat de synchronisation.
   useEffect(() => {
     beginStartupSync()
-    const offStatus = onSyncStatus(() => {
-      const s = getSyncStatus()
-      setSyncReady(s.startup === "done" && !s.offline)
-    })
-    const stopSync = startCloudSync()
-    return () => {
-      offStatus()
-      stopSync()
-    }
+    return startCloudSync()
   }, [])
 
   useEffect(() => {
