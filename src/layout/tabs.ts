@@ -1,4 +1,5 @@
 import {
+  BookOpen01Icon,
   Calendar02Icon,
   Comment03Icon,
   Home01Icon,
@@ -8,6 +9,7 @@ import {
 
 export const TABS = [
   { value: "home", path: "/", label: "Accueil", icon: Home01Icon },
+  { value: "learn", path: "/learn", label: "Apprendre", icon: BookOpen01Icon },
   {
     value: "messages",
     path: "/messages",

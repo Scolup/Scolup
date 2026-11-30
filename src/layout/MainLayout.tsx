@@ -31,6 +31,7 @@ import {
   Agenda,
   Grades,
   Homework,
+  Learn,
   Messages,
   pageLoaders,
   PostIts,
@@ -46,7 +47,7 @@ import { useTabBarShortcut } from "./useTabBarShortcut"
 // retrouve l'écran tel qu'on l'a laissé (état, données, défilement), sans
 // rechargement, et ses effets (rafraîchissements) sont suspendus tant qu'il
 // est masqué.
-const TAB_KEYS = ["", "messages", "agenda", "homework", "grades"]
+const TAB_KEYS = ["", "learn", "messages", "agenda", "homework", "grades"]
 const PAGE_SHIFT_PX = 12
 
 const SETTINGS_PATH = /^\/settings(?:\/([^/]+))?\/?$/
@@ -123,6 +124,7 @@ export function MainLayout({
         sectionId={settingsMatch?.[1]}
       />
     ),
+    learn: <Learn />,
     messages: <Messages />,
     agenda: <Agenda />,
     homework: <Homework />,
