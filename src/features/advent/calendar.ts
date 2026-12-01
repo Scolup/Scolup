@@ -31,6 +31,7 @@ const YEAR = 2026
 const DECEMBER = 11
 
 const FIRST_DAY = new Date(YEAR, DECEMBER, 1)
+export const CHALET_INVITATION_DATE = doorDate(CHALET_INVITATION_DAY)
 // Same end as the Noël collection of the shop: nothing opens after it.
 const CLOSES_AT = new Date("2026-12-26T00:00:00")
 

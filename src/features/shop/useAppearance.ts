@@ -60,19 +60,24 @@ async function readAppearance(): Promise<Appearance> {
   const tx = db.transaction(["settings", "meta"])
   const settings = tx.objectStore("settings")
   const meta = tx.objectStore("meta")
-  const prefix = `s:${INVENTORY_USAGE_PREFIX}`
-  const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`)
-  const [color, theme, accessory, keys, timestamps] = await Promise.all([
+  const usageRange = IDBKeyRange.bound(
+    INVENTORY_USAGE_PREFIX,
+    `${INVENTORY_USAGE_PREFIX}\uffff`
+  )
+  const [color, theme, accessory, keys, usages] = await Promise.all([
     settings.get(SETTING_KEYS.color),
     settings.get(SETTING_KEYS.theme),
     settings.get(SETTING_KEYS.accessory),
-    meta.getAllKeys(range),
-    meta.getAll(range),
-    tx.done,
+    settings.getAllKeys(usageRange),
+    settings.getAll(usageRange),
   ])
-  const history = Object.fromEntries(
-    keys.map((key, index) => [key.slice(2), timestamps[index]])
+  const entries = await Promise.all(
+    keys
+      .filter((_, index) => usages[index] === true)
+      .map(async (key) => [key, (await meta.get(`s:${key}`)) ?? 0] as const)
   )
+  await tx.done
+  const history = Object.fromEntries(entries)
   return {
     color: preferredColor(color, history),
     theme: selection(theme),

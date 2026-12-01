@@ -190,10 +190,10 @@ function applyToUi(applied: Applied, state: SyncState): void {
   if (applied.settings.length > 0) {
     for (const key of applied.settings) {
       try {
-        localStorage.setItem(
-          `scolup:${key}`,
-          JSON.stringify(state.settings[key].v)
-        )
+        const entry = state.settings[key]
+        if (entry)
+          localStorage.setItem(`scolup:${key}`, JSON.stringify(entry.v))
+        else localStorage.removeItem(`scolup:${key}`)
       } catch {
         // Le miroir est facultatif : la valeur est déjà en base.
       }
@@ -292,6 +292,10 @@ export async function syncNow(): Promise<void> {
   running = true
   updateStatus({ state: "syncing", error: undefined })
   try {
+    if (status.startup === "pending") {
+      const { state, applied } = await mergeIntoLocal([])
+      applyToUi(applied, state)
+    }
     if (browserOffline()) {
       updateStatus({ state: "idle", startup: "done", offline: true })
       return

@@ -2,6 +2,13 @@
 // IndexedDB : lire, fusionner et écrire sans qu'une action de l'utilisateur
 // (achat, quête...) puisse s'intercaler et être écrasée.
 
+import { cleanChaletCosmetics } from "@/features/advent/chaletRewards"
+import {
+  JOSE_CHRISTMAS_HAT,
+  NEW_YEAR_THEME,
+  NEW_YEAR_THEME_ITEM,
+} from "@/features/shop/decoThemes"
+import { inventoryUsageKey } from "@/features/shop/inventoryHistory"
 import { parseProgress } from "@/features/quests/migration"
 import {
   LEDGER_KEY,
@@ -33,8 +40,33 @@ function readJson<T>(raw: unknown, fallback: T): T {
   }
 }
 
+function withoutChaletPreview(state: SyncState): SyncState {
+  const wallet = cleanChaletCosmetics(state.wallet)
+  const settings = { ...state.settings }
+  const cosmetics = [
+    {
+      itemId: NEW_YEAR_THEME_ITEM,
+      setting: "deco-theme",
+      value: NEW_YEAR_THEME,
+      kind: "theme",
+    },
+    {
+      itemId: JOSE_CHRISTMAS_HAT,
+      setting: "jose-accessory",
+      value: JOSE_CHRISTMAS_HAT,
+      kind: "accessory",
+    },
+  ] as const
+  for (const { itemId, setting, value, kind } of cosmetics) {
+    if (itemId in wallet.spent) continue
+    if (settings[setting]?.v === value) delete settings[setting]
+    delete settings[inventoryUsageKey(kind, value)]
+  }
+  return { ...state, settings, wallet }
+}
+
 // Fusionne les états distants dans la base locale et renvoie l'état obtenu.
-// Sans état distant, c'est une simple lecture.
+// Les anciens cadeaux de test sont nettoyés même en l'absence de fichier distant.
 export async function mergeIntoLocal(
   remotes: SyncState[]
 ): Promise<{ state: SyncState; applied: Applied }> {
@@ -90,7 +122,12 @@ export async function mergeIntoLocal(
   }
 
   // ---- Fusion
-  const merged = remotes.reduce(mergeStates, local)
+  // Nettoyer chaque fichier avant l'union empêche une ancienne copie de
+  // réintroduire un cadeau de test ou de l'associer à une invitation réelle.
+  const merged = remotes.reduce(
+    (state, remote) => mergeStates(state, withoutChaletPreview(remote)),
+    withoutChaletPreview(local)
+  )
 
   // ---- Écriture : seulement ce qui a changé
   const applied: Applied = {
@@ -99,6 +136,15 @@ export async function mergeIntoLocal(
     wallet: false,
     quests: false,
   }
+  await Promise.all(
+    Object.keys(local.settings)
+      .filter((key) => !(key in merged.settings))
+      .map(async (key) => {
+        await settingsStore.delete(key)
+        await metaStore.delete(`s:${key}`)
+        applied.settings.push(key)
+      })
+  )
   await Promise.all(
     Object.entries(merged.settings).map(async ([key, entry]) => {
       const before = local.settings[key]

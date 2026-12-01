@@ -8,6 +8,7 @@ import {
   type DecoThemeId,
   DECO_THEMES,
   isDecoThemeId,
+  NEW_YEAR_THEME,
   NEW_YEAR_THEME_ITEM,
 } from "./decoThemes"
 
@@ -75,12 +76,12 @@ export const SHOP_ITEMS: ShopItem[] = [
   {
     id: NEW_YEAR_THEME_ITEM,
     kind: "theme",
-    label: DECO_THEMES["nouvel-an"].label,
+    label: DECO_THEMES[NEW_YEAR_THEME].label,
     description:
       "Une pluie de confettis lilas, pêche et dorés pour fêter la nouvelle année.",
     price: 0,
-    value: "nouvel-an",
-    color: DECO_THEMES["nouvel-an"].accent,
+    value: NEW_YEAR_THEME,
+    color: DECO_THEMES[NEW_YEAR_THEME].accent,
     foreground: "#422f20",
     secret: true,
   },

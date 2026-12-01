@@ -1,3 +1,4 @@
+import { cleanChaletCosmetics } from "@/features/advent/chaletRewards"
 import { reloadRubies } from "./rubies"
 import {
   findPromo,
@@ -36,7 +37,9 @@ export const EMPTY_SHOP: ShopState = { owned: [], weeks: {}, coupons: {} }
 export async function loadShop(): Promise<ShopState> {
   try {
     const db = await getDB()
-    const wallet = await readWallet((key) => db.get("shop", key))
+    const wallet = cleanChaletCosmetics(
+      await readWallet((key) => db.get("shop", key))
+    )
     return {
       owned: ownedOf(wallet),
       weeks: weeksOf(wallet),
@@ -55,7 +58,7 @@ export async function buyItem(
   id: string
 ): Promise<PurchaseStatus | "unknown" | "error"> {
   const item = SHOP_ITEMS.find((candidate) => candidate.id === id)
-  if (!item) return "unknown"
+  if (!item || item.secret) return "unknown"
   try {
     const onSale = withSale(item, new Date())
     const db = await getDB()

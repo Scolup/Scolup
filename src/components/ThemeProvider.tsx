@@ -10,6 +10,7 @@ import {
   DECO_THEMES,
   isDecoThemeId,
   JOSE_CHRISTMAS_HAT,
+  NEW_YEAR_THEME,
   NEW_YEAR_THEME_ITEM,
 } from "@/features/shop/decoThemes"
 import { useAppearance } from "@/features/shop/useAppearance"
@@ -151,9 +152,9 @@ export function ThemeProvider({
     history: inventoryHistory,
   } = appearance
   const { state: shop } = useShop()
-  // A preference from the dev preview may outlive its temporary unlock.
+  // The synced selection can arrive before the shop has loaded its owned items.
   const decoTheme =
-    selectedDecoTheme === "nouvel-an" &&
+    selectedDecoTheme === NEW_YEAR_THEME &&
     !shop.owned.includes(NEW_YEAR_THEME_ITEM)
       ? ""
       : selectedDecoTheme
