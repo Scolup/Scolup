@@ -116,7 +116,7 @@ export function RubiesPage() {
         inert={chaletOpen}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        {offline ? (
+        {offline && !(import.meta.env.DEV && tab === ADVENT_TAB) ? (
           <div className="flex min-h-[60vh] items-center justify-center px-4">
             <EmptyState
               media={

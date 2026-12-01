@@ -25,7 +25,14 @@ export function HomeRoute({
     sectionId === "general" ||
     (sectionId !== undefined && !isSectionId(sectionId))
 
-  if (settings && redirects) return <Navigate to="/settings" replace />
+  if (settings && redirects) {
+    return (
+      <Navigate
+        to={sectionId === "theme" ? "/inventory" : "/settings"}
+        replace
+      />
+    )
+  }
 
   return (
     <>

@@ -15,7 +15,7 @@ import { useAdventPage } from "./hooks/useAdventPage"
 export const adventTab = { value: ADVENT_TAB, label: "Avent" } as const
 
 export function adventTabActive(now: Date): boolean {
-  return adventActive(now)
+  return import.meta.env.DEV || adventActive(now)
 }
 
 export function AdventOpenedCount() {

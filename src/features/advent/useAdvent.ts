@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { subscribeRubies } from "@/features/shop/rubies"
-import { loadAdventProgress } from "./advent"
+import { chaletPreview, loadAdventProgress } from "./advent"
+import { CHALET_INVITATION_DAY } from "./calendar"
 
 // Reload when a door is opened locally or the wallet is synced.
 export function useAdvent() {
@@ -10,6 +11,7 @@ export function useAdvent() {
     chaletGifts: [] as number[],
     ready: false,
   })
+  const preview = chaletPreview.use()
   useEffect(() => {
     let latestRead = 0
     const load = async () => {
@@ -27,5 +29,12 @@ export function useAdvent() {
     }
   }, [])
 
-  return progress
+  if (!import.meta.env.DEV) return progress
+  const opened = progress.opened.filter((day) => day !== CHALET_INVITATION_DAY)
+  if (preview.invitationOpened) opened.push(CHALET_INVITATION_DAY)
+  return {
+    ...progress,
+    opened,
+    chaletVisited: preview.chaletVisited,
+  }
 }

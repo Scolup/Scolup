@@ -103,7 +103,12 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   const doors: DoorView[] = useMemo(
     () =>
       ADVENT_DOORS.map(({ day, reward, mystery = false }) => {
-        const state = doorState(day, now, opened)
+        const state =
+          import.meta.env.DEV &&
+          day === CHALET_INVITATION_DAY &&
+          !opened.includes(day)
+            ? "today"
+            : doorState(day, now, opened)
         return {
           day,
           state,
@@ -150,7 +155,8 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   }, [onSeeShop])
 
   const run = async (day: number, fee: number) => {
-    if (getSyncStatus().offline) {
+    const preview = import.meta.env.DEV && day === CHALET_INVITATION_DAY
+    if (!preview && getSyncStatus().offline) {
       setNotice({
         text: "Reconnecte-toi pour ouvrir cette case.",
         tone: "error",

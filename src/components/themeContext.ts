@@ -1,4 +1,5 @@
 import { createContext, use } from "react"
+import type { InventoryHistory } from "@/features/shop/inventoryHistory"
 
 export type Theme = "dark" | "light" | "system"
 
@@ -11,6 +12,7 @@ interface ThemeState {
   setDecoTheme: (value: string) => void
   joseAccessory: string
   setJoseAccessory: (value: string) => void
+  inventoryHistory: InventoryHistory
 }
 
 // Keep the context shared when Vite reloads the provider component.

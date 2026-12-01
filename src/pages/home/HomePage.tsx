@@ -1,4 +1,8 @@
-import { Chair02Icon, StickyNote02Icon } from "@hugeicons/core-free-icons"
+import {
+  Backpack01Icon,
+  Chair02Icon,
+  StickyNote02Icon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useHomePage } from "./hooks/useHomePage"
 import { AccountMenu } from "./components/AccountMenu"
@@ -8,6 +12,7 @@ import { MessagesWidget } from "./components/MessagesWidget"
 import { NextCoursesWidget } from "./components/NextCoursesWidget"
 import { NextQuestsCard } from "./components/NextQuestsCard"
 import { AppToast } from "@/components/AppToast"
+import { Button } from "@/components/ui/button"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { useSplashTask } from "@/services/splash"
 import { useRubies } from "@/features/shop/useRubies"
@@ -84,6 +89,21 @@ export function HomePage() {
           onAboutOpenChange={page.setAboutOpen}
         />
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="h-11 gap-1.5 rounded-full border-border/70 bg-card/80 px-3 dark:bg-card/80"
+            onClick={() => {
+              triggerHapticLight()
+              navigate("/inventory")
+            }}
+          >
+            <HugeiconsIcon
+              icon={Backpack01Icon}
+              className="size-5"
+              aria-hidden="true"
+            />
+            Inventaire
+          </Button>
           <button
             type="button"
             onClick={() => {

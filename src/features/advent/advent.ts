@@ -11,6 +11,7 @@ import {
   spend,
 } from "@/features/shop/wallet"
 import { getDB } from "@/services/storage"
+import { createStore } from "@/lib/createStore"
 import { markDirty } from "@/services/syncSignal"
 import {
   adventActive,
@@ -36,6 +37,12 @@ const emptyProgress = {
   chaletGifts: [] as number[],
 }
 
+// The early invitation is temporary. Gifts use the same wallet in dev and production.
+export const chaletPreview = createStore({
+  invitationOpened: false,
+  chaletVisited: false,
+})
+
 export async function loadAdventProgress() {
   try {
     const db = await getDB()
@@ -53,6 +60,13 @@ export async function loadAdventProgress() {
 }
 
 export async function recordChaletVisit() {
+  if (import.meta.env.DEV) {
+    const progress = chaletPreview.get()
+    if (progress.invitationOpened) {
+      chaletPreview.set({ ...progress, chaletVisited: true })
+    }
+    return
+  }
   const db = await getDB()
   const tx = db.transaction("shop", "readwrite")
   const wallet = await readWallet((key) => tx.store.get(key))
@@ -80,12 +94,16 @@ export async function collectChaletGift(id: number, now = new Date()) {
   const gift = CHALET_GIFTS.find((gift) => gift.id === id)
   if (!gift) return null
   const { reward } = gift
-  if (!adventActive(now)) return null
+  const preview = import.meta.env.DEV && chaletPreview.get().invitationOpened
+  if (!preview && !adventActive(now)) return null
   const db = await getDB()
   const tx = db.transaction("shop", "readwrite")
   const wallet = await readWallet((key) => tx.store.get(key))
   const key = chaletGiftId(id)
-  if (!hasEarned(wallet, CHALET_DOOR_ID) || hasEarned(wallet, key)) {
+  if (
+    (!preview && !hasEarned(wallet, CHALET_DOOR_ID)) ||
+    hasEarned(wallet, key)
+  ) {
     await tx.done
     return null
   }
@@ -136,6 +154,12 @@ export async function openDoor(
 ): Promise<OpenResult> {
   const door = ADVENT_DOORS.find((candidate) => candidate.day === day)
   if (!door) return { status: "error", fee: 0 }
+  if (import.meta.env.DEV && day === CHALET_INVITATION_DAY) {
+    const progress = chaletPreview.get()
+    if (progress.invitationOpened) return { status: "opened", fee: 0 }
+    chaletPreview.set({ ...progress, invitationOpened: true })
+    return { status: "ok", fee: 0, reward: door.reward }
+  }
   try {
     const db = await getDB()
     const tx = db.transaction("shop", "readwrite")

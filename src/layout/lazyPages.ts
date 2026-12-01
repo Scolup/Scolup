@@ -12,6 +12,7 @@ export const pageLoaders = {
   postits: () => import("@/pages/postits/PostIts"),
   settings: () => import("@/pages/settings/SettingsDialog"),
   rubis: () => import("@/pages/rubis/RubiesPage"),
+  inventory: () => import("@/pages/inventory/InventoryPage"),
 }
 
 export const Learn = lazyPage(pageLoaders.learn, "Learn")
@@ -23,3 +24,4 @@ export const Absences = lazyPage(pageLoaders.absences, "Absences")
 export const PostIts = lazyPage(pageLoaders.postits, "PostIts")
 export const SettingsDialog = lazyPage(pageLoaders.settings, "SettingsDialog")
 export const RubiesPage = lazyPage(pageLoaders.rubis, "RubiesPage")
+export const InventoryPage = lazyPage(pageLoaders.inventory, "InventoryPage")

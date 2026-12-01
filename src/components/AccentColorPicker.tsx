@@ -1,6 +1,10 @@
 import { m } from "motion/react"
 import { cn } from "@/lib/utils"
-import { SHOP_ITEMS, type AccentShopItem } from "@/features/shop/shopRules"
+import {
+  FREE_ACCENT_COLORS,
+  SHOP_ITEMS,
+  type AccentShopItem,
+} from "@/features/shop/shopRules"
 
 export type ThemeColor =
   | "yellow"
@@ -32,13 +36,6 @@ interface ThemeOption {
   image?: string // css gradient painted over the color
   itemId?: string // set for colors bought in the shop
 }
-
-const FREE_THEMES: ThemeOption[] = [
-  { value: "yellow", label: "Jaune", color: "#e5af4b", foreground: "#1a1a1a" },
-  { value: "red", label: "Rouge", color: "#dd0046", foreground: "#ffffff" },
-  { value: "green", label: "Vert", color: "#25b256", foreground: "#ffffff" },
-  { value: "blue", label: "Bleu", color: "#48B7E8", foreground: "#1a1a1a" },
-]
 
 // Colors sold in the shop come from the shop catalog: one source of truth.
 const SHOP_THEMES: ThemeOption[] = SHOP_ITEMS.filter(
@@ -96,7 +93,7 @@ export function AccentColorPicker({
   const ownedThemes = SHOP_THEMES.filter(
     (theme) => theme.itemId && owned.includes(theme.itemId)
   )
-  const themes = [...FREE_THEMES, ...ownedThemes]
+  const themes = [...FREE_ACCENT_COLORS, ...ownedThemes]
 
   // One flat list for keyboard order (free colors, then the bought ones), two
   // visual groups: the free choice row, then the bought colors below — only
@@ -108,7 +105,7 @@ export function AccentColorPicker({
       className={cn("flex flex-col gap-4", className)}
     >
       <div className="grid grid-cols-4 gap-2">
-        {FREE_THEMES.map((theme, index) => (
+        {FREE_ACCENT_COLORS.map((theme, index) => (
           <ThemeSwatch
             key={theme.value}
             theme={theme}
@@ -131,7 +128,7 @@ export function AccentColorPicker({
                 key={theme.value}
                 theme={theme}
                 value={value}
-                index={FREE_THEMES.length + index}
+                index={FREE_ACCENT_COLORS.length + index}
                 themes={themes}
                 onPick={onPick}
               />

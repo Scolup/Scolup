@@ -86,20 +86,40 @@ export async function setSetting(
   key: string,
   value: string | boolean
 ): Promise<void> {
-  try {
-    localStorage.setItem(`scolup:${key}`, JSON.stringify(value))
-  } catch {
-    // Le miroir localStorage est facultatif : la valeur est aussi écrite en base juste après.
-  }
-  const db = await getDB()
   if (!isSyncedSetting(key)) {
+    cacheSetting(key, value)
+    const db = await getDB()
     await db.put("settings", value, key)
     return
   }
+  await setSyncedSettings({ [key]: value })
+}
+
+function cacheSetting(key: string, value: string | boolean) {
+  try {
+    localStorage.setItem(`scolup:${key}`, JSON.stringify(value))
+  } catch {
+    // Le miroir est facultatif : la valeur est aussi écrite en base.
+  }
+}
+
+export async function setSyncedSettings(
+  values: Record<string, string | boolean>,
+  timestamp = Date.now()
+): Promise<void> {
+  const entries = Object.entries(values)
+  for (const [key, value] of entries) {
+    cacheSetting(key, value)
+  }
+  const db = await getDB()
   const tx = db.transaction(["settings", "meta"], "readwrite")
+  const settings = tx.objectStore("settings")
+  const meta = tx.objectStore("meta")
   await Promise.all([
-    tx.objectStore("settings").put(value, key),
-    tx.objectStore("meta").put(Date.now(), `s:${key}`),
+    ...entries.flatMap(([key, value]) => [
+      settings.put(value, key),
+      meta.put(timestamp, `s:${key}`),
+    ]),
     tx.done,
   ])
   markDirty()

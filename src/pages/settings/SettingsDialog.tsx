@@ -14,13 +14,11 @@ import { GeneralSettings } from "./components/GeneralSettings"
 import { GradesSettings } from "./components/GradesSettings"
 import { SettingsNav } from "./components/SettingsNav"
 import { SubjectsSettings } from "./components/SubjectsSettings"
-import { ThemeSettings } from "./components/ThemeSettings"
 
 export type { SectionId }
 
 const VIEWS: Record<SectionId, ComponentType> = {
   general: GeneralSettings,
-  theme: ThemeSettings,
   subjects: SubjectsSettings,
   grades: GradesSettings,
   data: DataSettings,

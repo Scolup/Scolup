@@ -1,13 +1,18 @@
 import * as React from "react"
 import { getSetting, getSettingSync, setSetting } from "@/services/storage"
 import { SETTINGS_SYNCED_EVENT } from "@/features/sync/keys"
-import { SHOP_ITEMS, type AccentShopItem } from "@/features/shop/shopRules"
+import {
+  FREE_ACCENT_COLORS,
+  SHOP_ITEMS,
+  type AccentShopItem,
+} from "@/features/shop/shopRules"
 import {
   DECO_THEMES,
   isDecoThemeId,
   JOSE_CHRISTMAS_HAT,
   NEW_YEAR_THEME_ITEM,
 } from "@/features/shop/decoThemes"
+import { useAppearance } from "@/features/shop/useAppearance"
 import { useShop } from "@/features/shop/useShop"
 import { ThemeContext, type Theme } from "./themeContext"
 
@@ -27,10 +32,12 @@ const ACCENT_COLORS: Record<
   string,
   { primary: string; foreground: string; image?: string }
 > = {
-  yellow: { primary: "#e5af4b", foreground: "#1a1a1a" },
-  red: { primary: "#dd0046", foreground: "#ffffff" },
-  green: { primary: "#25b256", foreground: "#ffffff" },
-  blue: { primary: "#48B7E8", foreground: "#1a1a1a" },
+  ...Object.fromEntries(
+    FREE_ACCENT_COLORS.map(({ value, color, foreground }) => [
+      value,
+      { primary: color, foreground },
+    ])
+  ),
   // Colors sold in the shop come from the shop catalog.
   ...Object.fromEntries(
     SHOP_ITEMS.filter(
@@ -136,23 +143,13 @@ export function ThemeProvider({
     [storageKey]
   )
 
-  // A theme and an accent color are mutually exclusive: the theme owns the
-  // app accent while it is on, so the settings must never show both equipped.
-  const [accentColor, setAccentColorState] = React.useState<string>(() => {
-    const cached = getSettingSync("accent-color")
-    return typeof cached === "string" ? cached : ""
-  })
-
-  // Deco theme (shop "thèmes"): which themed objects decorate the pages.
-  // Empty string = no decor.
-  const [selectedDecoTheme, setDecoThemeState] = React.useState<string>(() => {
-    const cached = getSettingSync("deco-theme")
-    return typeof cached === "string" ? cached : ""
-  })
-  const [selectedJoseAccessory, setJoseAccessoryState] = React.useState(() => {
-    const stored = getSettingSync("jose-accessory")
-    return typeof stored === "string" ? stored : ""
-  })
+  const { appearance, updateAppearance } = useAppearance()
+  const {
+    color: preferredAccent,
+    theme: selectedDecoTheme,
+    accessory: selectedJoseAccessory,
+    history: inventoryHistory,
+  } = appearance
   const { state: shop } = useShop()
   // A preference from the dev preview may outlive its temporary unlock.
   const decoTheme =
@@ -165,54 +162,25 @@ export function ThemeProvider({
     shop.owned.includes(JOSE_CHRISTMAS_HAT)
       ? selectedJoseAccessory
       : ""
+  const accentColor = decoTheme ? "" : preferredAccent
 
-  React.useEffect(() => {
-    void Promise.all([
-      getSetting("accent-color"),
-      getSetting("deco-theme"),
-      getSetting("jose-accessory"),
-    ]).then(([accent, deco, accessory]) => {
-      const theme = typeof deco === "string" ? deco : ""
-      setDecoThemeState(theme)
-      setAccentColorState(theme ? "" : typeof accent === "string" ? accent : "")
-      setJoseAccessoryState(typeof accessory === "string" ? accessory : "")
-    })
-  }, [])
+  const setAccentColor = React.useCallback(
+    (value: string) => updateAppearance("color", value),
+    [updateAppearance]
+  )
+  const setDecoTheme = React.useCallback(
+    (value: string) => updateAppearance("theme", value),
+    [updateAppearance]
+  )
+  const setJoseAccessory = React.useCallback(
+    (value: string) => updateAppearance("accessory", value),
+    [updateAppearance]
+  )
 
-  const setAccentColor = React.useCallback((color: string) => {
-    setSetting("accent-color", color)
-    setAccentColorState(color)
-    if (color) {
-      setSetting("deco-theme", "")
-      setDecoThemeState("")
-    }
-  }, [])
-
-  const setDecoTheme = React.useCallback((value: string) => {
-    setSetting("deco-theme", value)
-    setDecoThemeState(value)
-  }, [])
-
-  const setJoseAccessory = React.useCallback((value: string) => {
-    setJoseAccessoryState(value)
-    void setSetting("jose-accessory", value).catch(() => {})
-  }, [])
-
-  // Une synchronisation a pu changer le thème, l'accent ou le décor : on les relit.
   React.useEffect(() => {
     const reload = () => {
       void getSetting(storageKey).then((stored) => {
         if (typeof stored === "string" && isTheme(stored)) setThemeState(stored)
-      })
-      void Promise.all([
-        getSetting("accent-color"),
-        getSetting("deco-theme"),
-        getSetting("jose-accessory"),
-      ]).then(([accent, deco, accessory]) => {
-        const theme = typeof deco === "string" ? deco : ""
-        setDecoThemeState(theme)
-        setAccentColorState(typeof accent === "string" ? accent : "")
-        setJoseAccessoryState(typeof accessory === "string" ? accessory : "")
       })
     }
     window.addEventListener(SETTINGS_SYNCED_EVENT, reload)
@@ -388,6 +356,7 @@ export function ThemeProvider({
       setDecoTheme,
       joseAccessory,
       setJoseAccessory,
+      inventoryHistory,
     }),
     [
       theme,
@@ -398,6 +367,7 @@ export function ThemeProvider({
       setDecoTheme,
       joseAccessory,
       setJoseAccessory,
+      inventoryHistory,
     ]
   )
 

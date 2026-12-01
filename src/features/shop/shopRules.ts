@@ -40,6 +40,37 @@ export interface ThemeShopItem extends BaseShopItem {
 
 export type ShopItem = AccentShopItem | ThemeShopItem
 
+export const FREE_ACCENT_COLORS = [
+  {
+    value: "yellow",
+    label: "Jaune",
+    description: "Un jaune doré.",
+    color: "#e5af4b",
+    foreground: "#1a1a1a",
+  },
+  {
+    value: "red",
+    label: "Rouge",
+    description: "Un rouge framboise.",
+    color: "#dd0046",
+    foreground: "#ffffff",
+  },
+  {
+    value: "green",
+    label: "Vert",
+    description: "Un vert feuille.",
+    color: "#25b256",
+    foreground: "#ffffff",
+  },
+  {
+    value: "blue",
+    label: "Bleu",
+    description: "Un bleu ciel.",
+    color: "#48B7E8",
+    foreground: "#1a1a1a",
+  },
+] as const
+
 export const SHOP_ITEMS: ShopItem[] = [
   {
     id: NEW_YEAR_THEME_ITEM,

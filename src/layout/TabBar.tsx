@@ -34,30 +34,34 @@ export function TabBar({
   active,
   onRetap,
   glass,
+  tabs = TABS,
+  labelledBy,
 }: {
-  hidden: boolean
-  unread: number | null
+  hidden?: boolean
+  unread?: number | null
   active: string
-  onRetap: () => void
+  onRetap?: () => void
   glass: boolean
+  tabs?: readonly Pick<(typeof TABS)[number], "value" | "label" | "icon">[]
+  labelledBy?: string
 }) {
   if (hidden) return null
 
   return (
-    <BottomNavigationList>
+    <BottomNavigationList aria-labelledby={labelledBy}>
       {glass && (
         <span
           aria-hidden="true"
           className="tabbar-indicator"
           style={
             {
-              "--tab-count": TABS.length,
-              "--active-tab": TABS.findIndex((tab) => tab.value === active),
+              "--tab-count": tabs.length,
+              "--active-tab": tabs.findIndex((tab) => tab.value === active),
             } as CSSProperties
           }
         />
       )}
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const isActive = tab.value === active
         // Seul l'onglet Messages affiche un badge de messages non lus.
         const isMessages = tab.value === "messages"

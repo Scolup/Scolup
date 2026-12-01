@@ -3,6 +3,7 @@
 // d'easing.
 // `motion-reduce` est géré globalement par le MotionConfig de main.tsx.
 export const EASE_OUT = [0.25, 0.1, 0.15, 1] as const
+export const PAGE_SHIFT_PX = 12
 
 // Un ressort plus doux pour les éléments qui se déplacent (pastilles
 // glissantes), à côté du SPRING_POP qui sert aux petits « pops ».

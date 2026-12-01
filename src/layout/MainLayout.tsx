@@ -21,6 +21,7 @@ import { useSplashTask } from "@/services/splash"
 import { subscribeQuestToast } from "@/features/quests/service"
 import { toastText } from "@/features/quests/toast"
 import { subscribeCelebrate } from "@/lib/celebrate"
+import { PAGE_SHIFT_PX } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { useMessagesBadge } from "@/pages/messages/hooks/useMessagesBadge"
 import { syncAppBadge } from "@/services/appBadge"
@@ -31,6 +32,7 @@ import {
   Agenda,
   Grades,
   Homework,
+  InventoryPage,
   Learn,
   Messages,
   pageLoaders,
@@ -48,7 +50,6 @@ import { useTabBarShortcut } from "./useTabBarShortcut"
 // rechargement, et ses effets (rafraîchissements) sont suspendus tant qu'il
 // est masqué.
 const TAB_KEYS = ["", "learn", "messages", "agenda", "homework", "grades"]
-const PAGE_SHIFT_PX = 12
 
 const SETTINGS_PATH = /^\/settings(?:\/([^/]+))?\/?$/
 
@@ -240,6 +241,10 @@ export function MainLayout({
                   element={<Navigate to="/rubis?tab=boutique" replace />}
                 />
                 <Route path="rubis" element={<RubiesPage />} />
+                <Route
+                  path="inventory"
+                  element={<InventoryPage glass={iphoneWebApp} />}
+                />
                 <Route path="absences" element={<Absences />} />
                 <Route path="post-its" element={<PostIts />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
@@ -249,7 +254,7 @@ export function MainLayout({
         </div>
 
         <TabBar
-          hidden={tabBarHidden}
+          hidden={tabBarHidden || pageKey === "inventory"}
           unread={unreadMessages}
           active={tabForPath(pathname)}
           onRetap={handleRetap}
