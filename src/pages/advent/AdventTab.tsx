@@ -1,3 +1,4 @@
+import { GiftIcon } from "@hugeicons/core-free-icons"
 import { AppToast } from "@/components/AppToast"
 import {
   ADVENT_DAYS,
@@ -12,7 +13,11 @@ import { useAdventPage } from "./hooks/useAdventPage"
 // The single doorway between the calendar and the rest of the app. Everything
 // season-specific lives here, in pages/advent and in features/advent; see
 // features/advent/README.md to remove the calendar after the season.
-export const adventTab = { value: ADVENT_TAB, label: "Avent" } as const
+export const adventTab = {
+  value: ADVENT_TAB,
+  label: "Avent",
+  icon: GiftIcon,
+} as const
 
 export function adventTabActive(now: Date): boolean {
   return import.meta.env.DEV || adventActive(now)

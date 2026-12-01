@@ -238,9 +238,12 @@ export function MainLayout({
               <Routes>
                 <Route
                   path="shop"
-                  element={<Navigate to="/rubis?tab=boutique" replace />}
+                  element={<Navigate to="/rubis?nav=boutique" replace />}
                 />
-                <Route path="rubis" element={<RubiesPage />} />
+                <Route
+                  path="rubis"
+                  element={<RubiesPage glass={iphoneWebApp} />}
+                />
                 <Route
                   path="inventory"
                   element={<InventoryPage glass={iphoneWebApp} />}
@@ -254,7 +257,9 @@ export function MainLayout({
         </div>
 
         <TabBar
-          hidden={tabBarHidden || pageKey === "inventory"}
+          hidden={
+            tabBarHidden || pageKey === "inventory" || pageKey === "rubis"
+          }
           unread={unreadMessages}
           active={tabForPath(pathname)}
           onRetap={handleRetap}

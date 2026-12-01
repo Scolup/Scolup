@@ -1,17 +1,19 @@
-.advent-layout {
-  --advent-ribbon: #9a304c;
-  --advent-deco-gold: #a07844;
-  --advent-deco-pine: #386957;
+.advent-screen {
   --advent-glow-left: #f4d3a0;
   --advent-glow-right: #f0c4cb;
   --advent-glow-base: #fcf3e4;
-  display: grid;
-  width: 100%;
-  min-height: 100%;
-  gap: clamp(1rem, 2.5vw, 2.5rem);
-  padding: clamp(1.2rem, 2.6vw, 2rem) max(1rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
+}
+
+.dark .advent-screen {
+  --advent-glow-left: #4c3525;
+  --advent-glow-right: #421e34;
+  --advent-glow-base: #241a21;
+}
+
+.advent-backdrop {
+  --advent-nav-clearance: calc(
+    var(--tabbar-height) + env(safe-area-inset-bottom, 0px)
+  );
   background:
     radial-gradient(
       ellipse at bottom left,
@@ -26,13 +28,40 @@
     linear-gradient(to top, var(--advent-glow-base), transparent 78%);
 }
 
+.iphone-web-app .advent-backdrop {
+  --advent-nav-clearance: calc(
+    var(--tabbar-height) + 0.375rem + env(safe-area-inset-bottom, 0px) / 2
+  );
+}
+
+.advent-navigation {
+  --tabbar-surface: linear-gradient(
+    to right,
+    var(--advent-glow-left),
+    var(--advent-glow-base) 50%,
+    var(--advent-glow-right)
+  );
+}
+
+:where(.advent-navigation) [data-slot="bottom-navigation-list"] {
+  background: var(--tabbar-surface);
+}
+
+.advent-layout {
+  --advent-ribbon: #9a304c;
+  --advent-deco-gold: #a07844;
+  --advent-deco-pine: #386957;
+  display: grid;
+  min-width: 0;
+  padding: clamp(1.2rem, 2.6vw, 2rem) max(1rem, env(safe-area-inset-right))
+    calc(var(--advent-nav-clearance) + 1.650rem)
+    max(1rem, env(safe-area-inset-left));
+}
+
 .dark .advent-layout {
   --advent-ribbon: #efafba;
   --advent-deco-gold: #d5ae7b;
   --advent-deco-pine: #a0c7ad;
-  --advent-glow-left: #4c3525;
-  --advent-glow-right: #421e34;
-  --advent-glow-base: #241a21;
 }
 
 .advent-calendar {
@@ -73,7 +102,7 @@
   grid-auto-flow: row dense;
   grid-auto-rows: minmax(3.75rem, 1fr);
   gap: clamp(0.65rem, 1.55vw, 1.85rem);
-  padding: 0.55rem 0.3rem;
+  padding: 0.55rem 0.3rem 0;
 }
 
 .advent-grid {
