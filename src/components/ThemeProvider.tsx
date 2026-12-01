@@ -1,4 +1,6 @@
 import * as React from "react"
+import { useMatch } from "react-router"
+import { useOnboardingCompleted } from "@/features/onboarding/onboardingStatus"
 import { getSetting, getSettingSync, setSetting } from "@/services/storage"
 import { SETTINGS_SYNCED_EVENT } from "@/features/sync/keys"
 import {
@@ -144,9 +146,16 @@ export function ThemeProvider({
     [storageKey]
   )
 
-  const { appearance, updateAppearance } = useAppearance()
+  const onboardingCompleted = useOnboardingCompleted() === true
+  const onboardingStep = useMatch("/onboarding/:step")?.params.step
+  const showAppearance =
+    onboardingCompleted ||
+    onboardingStep === "sync" ||
+    onboardingStep === "theme" ||
+    onboardingStep === "welcome"
+  const { appearance, color, updateAppearance } =
+    useAppearance(onboardingCompleted)
   const {
-    color: preferredAccent,
     theme: selectedDecoTheme,
     accessory: selectedJoseAccessory,
     history: inventoryHistory,
@@ -154,16 +163,19 @@ export function ThemeProvider({
   const { state: shop } = useShop()
   // The synced selection can arrive before the shop has loaded its owned items.
   const decoTheme =
-    selectedDecoTheme === NEW_YEAR_THEME &&
-    !shop.owned.includes(NEW_YEAR_THEME_ITEM)
-      ? ""
-      : selectedDecoTheme
+    showAppearance &&
+    isDecoThemeId(selectedDecoTheme) &&
+    (selectedDecoTheme !== NEW_YEAR_THEME ||
+      shop.owned.includes(NEW_YEAR_THEME_ITEM))
+      ? selectedDecoTheme
+      : ""
   const joseAccessory =
+    showAppearance &&
     selectedJoseAccessory === JOSE_CHRISTMAS_HAT &&
     shop.owned.includes(JOSE_CHRISTMAS_HAT)
       ? selectedJoseAccessory
       : ""
-  const accentColor = decoTheme ? "" : preferredAccent
+  const accentColor = showAppearance && !decoTheme ? color : ""
 
   const setAccentColor = React.useCallback(
     (value: string) => updateAppearance("color", value),

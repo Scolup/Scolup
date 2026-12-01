@@ -29,13 +29,12 @@ function selection(value: string | boolean | undefined): string {
   return typeof value === "string" ? value : ""
 }
 
-function preferredColor(
-  value: string | boolean | undefined,
-  history: InventoryHistory = {}
-): string {
+function savedColor(value: string | boolean | undefined): string {
   const saved = selection(value)
-  if (ACCENT_VALUES.has(saved)) return saved
+  return ACCENT_VALUES.has(saved) ? saved : ""
+}
 
+function fallbackColor(history: InventoryHistory): string {
   const prefix = inventoryUsageKey("color", "")
   const latest = Object.entries(history)
     .filter(
@@ -46,9 +45,18 @@ function preferredColor(
   return latest ? latest[0].slice(prefix.length) : FREE_ACCENT_COLORS[0].value
 }
 
+function appearanceColor(
+  appearance: Appearance,
+  allowFallback: boolean
+): string {
+  return (
+    appearance.color || (allowFallback ? fallbackColor(appearance.history) : "")
+  )
+}
+
 function cachedAppearance(): Appearance {
   return {
-    color: preferredColor(getSettingSync(SETTING_KEYS.color)),
+    color: savedColor(getSettingSync(SETTING_KEYS.color)),
     theme: selection(getSettingSync(SETTING_KEYS.theme)),
     accessory: selection(getSettingSync(SETTING_KEYS.accessory)),
     history: {},
@@ -79,14 +87,14 @@ async function readAppearance(): Promise<Appearance> {
   await tx.done
   const history = Object.fromEntries(entries)
   return {
-    color: preferredColor(color, history),
+    color: savedColor(color),
     theme: selection(theme),
     accessory: selection(accessory),
     history,
   }
 }
 
-export function useAppearance() {
+export function useAppearance(allowColorFallback: boolean) {
   const [appearance, setAppearance] = useState(cachedAppearance)
   const current = useRef(appearance)
   const revision = useRef(0)
@@ -122,10 +130,13 @@ export function useAppearance() {
 
       const changes: Record<string, string | boolean> = {}
       const usedAt = Date.now()
+      const oldColor = before.theme
+        ? ""
+        : appearanceColor(before, allowColorFallback)
       for (const key of KINDS) {
         if (before[key] !== next[key]) changes[SETTING_KEYS[key]] = next[key]
 
-        const oldItem = key === "color" && before.theme ? "" : before[key]
+        const oldItem = key === "color" ? oldColor : before[key]
         const newItem = key === "color" && next.theme ? "" : next[key]
         if (oldItem === newItem) continue
         for (const item of [oldItem, newItem]) {
@@ -146,8 +157,9 @@ export function useAppearance() {
         .then(reload)
         .catch(() => {})
     },
-    [reload]
+    [allowColorFallback, reload]
   )
 
-  return { appearance, updateAppearance }
+  const color = appearanceColor(appearance, allowColorFallback)
+  return { appearance, color, updateAppearance }
 }
