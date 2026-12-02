@@ -40,7 +40,20 @@ export async function ensureSyncFolder(
   listing: SyncListing
 ): Promise<CloudNode> {
   if (listing.folder) return listing.folder
-  return ld.cloud.createFolder(SYNC_FOLDER, listing.root)
+  const created = await ld.cloud.createFolder(SYNC_FOLDER, listing.root)
+  // Deux appareils peuvent créer le dossier au même moment. On relit pour
+  // adopter le dossier canonique. Le dossier en trop n'est pas supprimé : un
+  // autre onglet a pu y écrire entre-temps, et un dossier vide ne gêne rien.
+  const fresh = await listSyncFolder().catch(() => null)
+  const canonical = fresh?.folder
+  if (canonical && canonical.id !== created.id) {
+    listing.folder = canonical
+    if (fresh) listing.files = fresh.files
+    return canonical
+  }
+  listing.folder = created
+  if (fresh) listing.files = fresh.files
+  return created
 }
 
 async function tryDownload(
@@ -73,25 +86,34 @@ export async function readText(node: CloudFileNode): Promise<string> {
   throw lastError ?? new Error("All download attempts failed")
 }
 
+// Crée un fichier qui n'existe pas encore. Les instantanés v2 sont immuables
+// et portent leur hash dans leur nom : on n'écrase jamais un bon fichier.
+export async function createText(
+  text: string,
+  name: string,
+  folder: CloudNode
+): Promise<CloudFileNode> {
+  const node = await ld.cloud.createTextFile(text, name, folder)
+  return node as CloudFileNode
+}
+
+// Réécrit un fichier existant. Sert uniquement au miroir legacy, jamais aux
+// instantanés v2 : si cette écriture échoue, le fichier v2 reste intact.
+export async function updateText(
+  text: string,
+  node: CloudFileNode
+): Promise<CloudFileNode> {
+  return (await ld.cloud.updateTextFile(text, node)) as CloudFileNode
+}
+
 export async function writeText(
   text: string,
   name: string,
   folder: CloudNode,
   existing: CloudFileNode | undefined
-): Promise<void> {
-  try {
-    if (existing) {
-      // EcoleDirecte cloud refuses to overwrite a file with the same name.
-      // Delete first, then create anew.
-      await ld.cloud.deleteNodes([existing])
-      await ld.cloud.createTextFile(text, name, folder)
-    } else {
-      await ld.cloud.createTextFile(text, name, folder)
-    }
-  } catch (e) {
-    console.error("[sync] write failed:", e)
-    throw e
-  }
+): Promise<CloudFileNode> {
+  if (existing) return updateText(text, existing)
+  return createText(text, name, folder)
 }
 
 export async function removeNodes(nodes: CloudNode[]): Promise<void> {

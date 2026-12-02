@@ -42,6 +42,14 @@ function toCount(value: unknown): number {
   return clampRubies(value)
 }
 
+// À la lecture, un montant invalide est ignoré : le convertir en 0 rendrait un
+// objet gratuit ou marquerait un achat qui n'a jamais eu lieu.
+function readAmount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? clampRubies(value)
+    : null
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
 }
@@ -54,7 +62,8 @@ export function parseWallet(raw: unknown): Wallet {
   if (isRecord(raw.earned)) {
     for (const [id, entry] of Object.entries(raw.earned)) {
       if (isRecord(entry) && typeof entry.w === "string") {
-        wallet.earned[id] = { a: toCount(entry.a), w: entry.w }
+        const amount = readAmount(entry.a)
+        if (amount !== null) wallet.earned[id] = { a: amount, w: entry.w }
       }
     }
   }
@@ -67,7 +76,8 @@ export function parseWallet(raw: unknown): Wallet {
     const source = raw[table]
     if (!isRecord(source)) continue
     for (const [id, amount] of Object.entries(source)) {
-      wallet[table][id] = toCount(amount)
+      const value = readAmount(amount)
+      if (value !== null) wallet[table][id] = value
     }
   }
   return wallet
@@ -113,19 +123,22 @@ function sum(values: Iterable<number>): number {
   return total
 }
 
-// Peut être négatif : deux appareils hors ligne ont pu dépenser les mêmes
-// rubis. La boutique refuse tout achat tant que le solde < prix, donc cela se
-// résorbe ; l'affichage, lui, est ramené à 0 (voir rubies.ts). Le solde ne
-// dépasse jamais MAX_RUBIES.
+// Deux appareils hors ligne ont pu dépenser les mêmes rubis : le total brut
+// peut être négatif. On ne descend jamais sous 0, et la boutique refuse tout
+// achat tant que le solde ne couvre pas le prix. Le solde ne dépasse jamais
+// MAX_RUBIES.
 export function balanceOf(wallet: Wallet): number {
   const credited = Object.entries(wallet.earned)
     .filter(([id]) => wallet.claimed[id])
     .map(([, entry]) => entry.a)
-  return Math.min(
-    MAX_RUBIES,
-    sum(credited) +
-      sum(Object.values(wallet.gifts)) -
-      sum(Object.values(wallet.spent))
+  return Math.max(
+    0,
+    Math.min(
+      MAX_RUBIES,
+      sum(credited) +
+        sum(Object.values(wallet.gifts)) -
+        sum(Object.values(wallet.spent))
+    )
   )
 }
 

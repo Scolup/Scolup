@@ -17,9 +17,7 @@ export async function loadRubies(): Promise<number> {
   try {
     const db = await getDB()
     const wallet = await readWallet((key) => db.get("shop", key))
-    // Deux appareils hors ligne ont pu dépenser les mêmes rubis : le solde
-    // fusionné peut être négatif, on n'affiche jamais moins de 0.
-    cache = Math.max(0, balanceOf(wallet))
+    cache = balanceOf(wallet)
     pending = pendingOf(wallet)
     loaded = true
   } catch {

@@ -4,7 +4,6 @@
 
 import type { ProgressMap } from "@/features/quests/types"
 import type { Ledger } from "@/features/quests/schoolEvents"
-import { MAX_SEEN_GRADES } from "@/features/quests/schoolEvents"
 import { mergeWallets, parseWallet, type Wallet } from "@/features/shop/wallet"
 import type { SubjectRecord } from "@/services/storage"
 import {
@@ -54,11 +53,7 @@ export function mergeStates(a: SyncState, b: SyncState): SyncState {
     quests: {
       progress: mergeProgress(a.quests.progress, b.quests.progress),
       ledger: mergeLedgers(a.quests.ledger, b.quests.ledger),
-      seenGrades: mergeSeenGrades(
-        a.quests.seenGrades,
-        b.quests.seenGrades,
-        MAX_SEEN_GRADES
-      ),
+      seenGrades: mergeSeenGrades(a.quests.seenGrades, b.quests.seenGrades),
     },
   }
 }
@@ -88,26 +83,10 @@ function isReadableVersion(v: unknown): boolean {
   )
 }
 
-// Lit un document venu du cloud. Renvoie null s'il est illisible ou d'une
-// version que nous ne savons pas lire (trop récente) : on l'ignore plutôt que
-// de risquer de corrompre l'état local. Les champs inconnus sont ignorés.
-export function parseDoc(text: string): SyncDoc | null {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    return null
-  }
-  if (!isRecord(raw) || !isReadableVersion(raw.v)) return null
-  if (
-    typeof raw.accountId !== "string" ||
-    typeof raw.deviceId !== "string" ||
-    typeof raw.rev !== "number" ||
-    typeof raw.savedAt !== "number"
-  ) {
-    return null
-  }
-
+// Lit la partie « état » d'un document, quelle que soit sa version. Tout ce
+// qui n'a pas la bonne forme est ignoré, jamais fatal : un fichier abîmé ne
+// doit pas empêcher les autres de se synchroniser.
+export function parseSyncState(raw: Record<string, unknown>): SyncState {
   const settings: Record<string, SyncedSetting> = {}
   if (isRecord(raw.settings)) {
     for (const [key, entry] of Object.entries(raw.settings)) {
@@ -138,11 +117,6 @@ export function parseDoc(text: string): SyncDoc | null {
 
   const quests = isRecord(raw.quests) ? raw.quests : {}
   return {
-    v: DOC_VERSION,
-    accountId: raw.accountId,
-    deviceId: raw.deviceId,
-    rev: raw.rev,
-    savedAt: raw.savedAt,
     settings,
     subjects,
     wallet: parseWallet(raw.wallet),
@@ -155,5 +129,38 @@ export function parseDoc(text: string): SyncDoc | null {
         ? quests.seenGrades.filter((k): k is string => typeof k === "string")
         : null,
     },
+  }
+}
+
+// Lit un document venu du cloud. Renvoie null s'il est illisible ou d'une
+// version que nous ne savons pas lire (trop récente) : on l'ignore plutôt que
+// de risquer de corrompre l'état local. Les champs inconnus sont ignorés.
+export function parseDoc(text: string): SyncDoc | null {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!isRecord(raw) || !isReadableVersion(raw.v)) return null
+  if (
+    typeof raw.accountId !== "string" ||
+    typeof raw.deviceId !== "string" ||
+    typeof raw.rev !== "number" ||
+    !Number.isSafeInteger(raw.rev) ||
+    raw.rev < 0 ||
+    typeof raw.savedAt !== "number" ||
+    !Number.isFinite(raw.savedAt)
+  ) {
+    return null
+  }
+
+  return {
+    v: DOC_VERSION,
+    accountId: raw.accountId,
+    deviceId: raw.deviceId,
+    rev: raw.rev,
+    savedAt: raw.savedAt,
+    ...parseSyncState(raw),
   }
 }

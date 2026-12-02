@@ -1,66 +1,45 @@
 // Synchronisation entre appareils, sans serveur : uniquement le cloud
 // EcoleDirecte de l'élève, via Litedirecte.
 //
-// Principe : chaque appareil écrit UN fichier à lui (`Scolup/sync-<id>.json`)
-// qui contient son état complet, déjà fusionné avec ce qu'il connaît des
-// autres. À chaque passage on lit les fichiers des autres, on fusionne (règles
-// commutatives, voir features/sync/merge.ts), puis on réécrit le sien si
-// quelque chose a changé. Personne n'écrase le fichier d'un autre, et les
-// écritures simultanées se rattrapent d'elles-mêmes au passage suivant.
+// Chaque appareil publie un instantané immuable de son état complet, déjà
+// fusionné avec ce qu'il connaît des autres (`sync-v2-<id>-snap-<hash>.json`),
+// puis une tête qui pointe dessus (`sync-v2-<id>-head-<rev>-<hash>.json`).
+// Les fichiers déjà lus ne sont pas retéléchargés tant qu'ils n'ont pas
+// changé. Les instantanés ne sont jamais écrasés : une panne laisse toujours
+// l'ancienne tête valide en place.
+//
+// Les règles de fusion restent dans features/sync/merge.ts et sont
+// commutatives : l'ordre des passages, des lectures ou des renvois ne change
+// jamais le résultat final.
 
 import { useSyncExternalStore } from "react"
 import { EdNetworkError } from "litedirecte"
 import { reloadRubies } from "@/features/shop/rubies"
 import { refreshQuests } from "@/features/quests/service"
 import { reloadSubjects } from "@/features/subjects/store"
-import {
-  DOC_VERSION,
-  fingerprint,
-  parseDoc,
-  type SyncDoc,
-} from "@/features/sync/document"
-import { groupByDevice, syncFileName } from "@/features/sync/files"
+import { fingerprint, type SyncState } from "@/features/sync/document"
 import { SETTINGS_SYNCED_EVENT } from "@/features/sync/keys"
-import {
-  ensureSyncFolder,
-  listSyncFolder,
-  readText,
-  removeNodes,
-  writeText,
-} from "./cloudTransport"
-import type { SyncListing } from "./cloudTransport"
+import { listSyncFolder } from "./cloudTransport"
 import { ld } from "./litedirecte"
 import { mergeIntoLocal, type Applied } from "./syncState"
-import type { SyncState } from "@/features/sync/document"
+import { acquireSyncLock } from "./syncLock"
+import { mirrorLegacyState } from "./syncMigration"
+import { emptySyncMeta, readSyncMeta, writeSyncMeta } from "./syncMeta"
+import { cleanupV2Files, publishV2Snapshot, readRemoteSync } from "./syncV2"
 import { onDirty } from "./syncSignal"
 
 const DEVICE_KEY = "scolup-device-id" // propre à l'appareil : jamais synchronisé
-const FINGERPRINT_KEY = "scolup-sync-fingerprint"
-const REV_KEY = "scolup-sync-rev"
-const STALE_MS = 60 * 24 * 3600 * 1000 // un appareil muet depuis 60 j est oublié
 const DEBOUNCE_MS = 1500
 const MAX_PASSES = 3
-const STARTUP_RETRY_MS = 3000
+const INITIAL_RETRY_MS = 3000
+const MAX_RETRY_MS = 60_000
+const MAX_RETRIES = 5
 
 function browserOffline(): boolean {
   try {
     return navigator.onLine === false
   } catch {
     return false
-  }
-}
-
-function encodeBase64(text: string): string {
-  return btoa(text)
-}
-
-function decodeBase64(text: string): string {
-  try {
-    return atob(text)
-  } catch {
-    // Si ce n'est pas du base64 valide (fichier ancien), on renvoie tel quel
-    // pour tenter un parsing JSON direct.
-    return text
   }
 }
 
@@ -85,22 +64,6 @@ function deviceId(): string {
     // Sans stockage, l'appareil aura un nouvel id à chaque lancement.
   }
   return memoryDeviceId
-}
-
-function readStored(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function writeStored(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Pire cas : on renverra le fichier une fois de trop.
-  }
 }
 
 // ---- État visible (pour une future ligne « dernière synchro » dans les réglages)
@@ -145,24 +108,31 @@ export function useSyncStatus(): SyncStatus {
 // Repart pour un premier passage : l'app se remasque jusqu'au prochain
 // résultat (lancement, retour d'onboarding, reconnexion).
 export function beginStartupSync(): void {
-  clearStartupRetry()
+  clearRetry()
+  retryAttempt = 0
   updateStatus({ startup: "pending", offline: browserOffline() })
 }
 
-let startupRetry: ReturnType<typeof setTimeout> | undefined
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let retryAttempt = 0
 
-function clearStartupRetry(): void {
-  if (startupRetry === undefined) return
-  clearTimeout(startupRetry)
-  startupRetry = undefined
+function clearRetry(): void {
+  if (retryTimer === undefined) return
+  clearTimeout(retryTimer)
+  retryTimer = undefined
 }
 
-function scheduleStartupRetry(): void {
-  if (startupRetry !== undefined) return
-  startupRetry = setTimeout(() => {
-    startupRetry = undefined
+function scheduleRetry(): void {
+  if (retryTimer !== undefined || retryAttempt >= MAX_RETRIES) return
+  retryAttempt += 1
+  const delay = Math.min(
+    MAX_RETRY_MS,
+    INITIAL_RETRY_MS * 2 ** (retryAttempt - 1)
+  )
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined
     void syncNow()
-  }, STARTUP_RETRY_MS)
+  }, delay)
 }
 
 function isAuthRequired(): boolean {
@@ -204,81 +174,108 @@ function applyToUi(applied: Applied, state: SyncState): void {
 
 async function runOnce(): Promise<void> {
   if (!(await ld.auth.loadSession())) {
-    return
+    throw new Error("sync: session indisponible")
   }
   const account = ld.auth.getAccount()
   if (!account) {
-    return
+    throw new Error("sync: compte indisponible")
   }
   const accountId = String(account.id)
   const me = deviceId()
+  const stored = await readSyncMeta(accountId)
+  const meta = stored ?? emptySyncMeta(accountId, me)
 
   const listing = await listSyncFolder()
-  if (!listing) {
-    return
-  }
-  const groups = groupByDevice(listing.files)
+  if (!listing) throw new Error("sync: cloud EcoleDirecte introuvable")
 
-  // 1. Lire les autres appareils. Un fichier illisible est ignoré, jamais fatal.
-  const peers: SyncDoc[] = []
-  const stale: SyncListing["files"] = []
-  await Promise.all(
-    [...groups].map(async ([id, nodes]) => {
-      if (id === me) return
-      try {
-        const text = await readText(nodes[0])
-        const doc = parseDoc(decodeBase64(text))
-        if (!doc) {
-          return
-        }
-        if (doc.deviceId !== id || doc.accountId !== accountId) {
-          return
-        }
-        if (Date.now() - doc.savedAt > STALE_MS) {
-          stale.push(...nodes)
-        } else {
-          peers.push(doc)
-        }
-      } catch (e) {
-        console.warn("[sync] peer", id, "read error:", e)
-      }
-    })
-  )
+  // Une seule source par appareil (v2 si possible, sinon v1), lue en parallèle.
+  // Une tête déjà vue n'est pas retéléchargée.
+  const remote = await readRemoteSync(listing, me, accountId, meta.seen)
 
-  // 2. Fusionner dans la base locale (une seule transaction).
-  const { state, applied } = await mergeIntoLocal(peers)
+  // Fusion dans une seule transaction IndexedDB : une action de l'utilisateur
+  // ne peut pas s'intercaler au milieu d'une lecture puis d'une écriture.
+  const { state, applied } = await mergeIntoLocal(remote.states)
   applyToUi(applied, state)
 
-  // 3. Réécrire NOTRE fichier si l'état a changé depuis le dernier envoi.
-  const own = groups.get(me) ?? []
   const print = fingerprint(state)
-  const lastPrint = readStored(FINGERPRINT_KEY)
-  if (print !== lastPrint || own.length === 0) {
-    const rev = Number(readStored(REV_KEY) ?? 0) + 1
-    const doc: SyncDoc = {
-      v: DOC_VERSION,
+  const ownRev = Math.max(
+    meta.rev,
+    remote.baseHeads[me] ?? 0,
+    remote.maxHeadRevs[me] ?? 0
+  )
+  const publish = !remote.ownHeadReadable || print !== meta.fingerprint
+  const now = Date.now()
+  let legacyFingerprint = meta.legacyFingerprint
+  let lastMeta = meta
+  const seen = {
+    ...meta.seen,
+    ...Object.fromEntries(
+      Object.entries(remote.seen).map(([id, source]) => [
+        id,
+        { ...meta.seen[id], ...source },
+      ])
+    ),
+  }
+
+  if (publish) {
+    const rev = ownRev + 1
+    const published = await publishV2Snapshot(
+      listing,
+      me,
+      accountId,
+      state,
+      remote.baseHeads,
+      rev
+    )
+    lastMeta = {
+      ...meta,
       accountId,
       deviceId: me,
       rev,
-      savedAt: Date.now(),
-      ...state,
+      fingerprint: print,
+      hash: published.hash,
+      headName: published.headName,
+      migratedAt: meta.migratedAt ?? now,
+      lastSyncAt: now,
+      seen,
     }
-    const folder = await ensureSyncFolder(listing)
-    await writeText(
-      encodeBase64(JSON.stringify(doc)),
-      syncFileName(me),
-      folder,
-      own[0]
+    lastMeta.seen[me] = { ...seen[me], head: published.headName }
+    // Le nettoyage est un bonus : une erreur ici ne doit pas faire échouer un
+    // passage dont la tête est déjà publiée et vérifiée.
+    await cleanupV2Files(me, published.headName, published.snapshotName).catch(
+      (error: unknown) => console.warn("[sync] cleanup:", error)
     )
-    writeStored(FINGERPRINT_KEY, print)
-    writeStored(REV_KEY, String(rev))
-    // Doublons de NOTRE fichier uniquement : ceux des autres sont à eux.
-    await removeNodes(own.slice(1)).catch(() => {})
+  } else {
+    lastMeta = {
+      ...meta,
+      accountId,
+      deviceId: me,
+      rev: ownRev,
+      lastSyncAt: now,
+      migratedAt: meta.migratedAt ?? now,
+      seen,
+    }
   }
 
-  // 4. Oublier les appareils muets depuis longtemps (leur état est déjà fondu
-  // dans les fichiers des appareils actifs).
-  await removeNodes(stale).catch(() => {})
+  // Miroir legacy : il permet aux appareils pas encore mis à jour de continuer
+  // à lire cet appareil. Il n'est réécrit que si son contenu a changé.
+  if (legacyFingerprint !== print) {
+    try {
+      const token = await mirrorLegacyState(
+        listing,
+        me,
+        accountId,
+        state,
+        lastMeta.rev
+      )
+      legacyFingerprint = print
+      lastMeta.seen[me] = { ...lastMeta.seen[me], legacy: token }
+    } catch (error) {
+      console.warn("[sync] legacy mirror:", error)
+    }
+  }
+
+  await writeSyncMeta({ ...lastMeta, legacyFingerprint })
 }
 
 let running = false
@@ -290,27 +287,42 @@ export async function syncNow(): Promise<void> {
     return
   }
   running = true
+  clearRetry()
   updateStatus({ state: "syncing", error: undefined })
   try {
     if (browserOffline()) {
       updateStatus({ state: "idle", startup: "done", offline: true })
       return
     }
-    for (let pass = 0; pass < MAX_PASSES; pass++) {
-      again = false
-      await runOnce()
-      if (!again) break
+
+    // Un seul onglet écrit dans le cloud à la fois. Les autres onglets
+    // n'insistent pas : le prochain signal « dirty » ou retour au premier
+    // plan relancera un passage.
+    const release = await acquireSyncLock()
+    if (!release) {
+      updateStatus({ state: "idle", startup: "done" })
+      return
     }
-    clearStartupRetry()
-    updateStatus({
-      state: "idle",
-      lastSync: Date.now(),
-      startup: "done",
-      offline: false,
-    })
+    try {
+      for (let pass = 0; pass < MAX_PASSES; pass++) {
+        again = false
+        await runOnce()
+        if (!again) break
+      }
+      retryAttempt = 0
+      clearRetry()
+      updateStatus({
+        state: "idle",
+        lastSync: Date.now(),
+        startup: "done",
+        offline: false,
+      })
+    } finally {
+      release()
+    }
   } catch (error) {
     // La première tentative peut échouer alors que le navigateur est en ligne.
-    // On affiche l'app et, pour ces erreurs, on retente une fois en arrière-plan.
+    // On affiche l'app puis on retente avec un délai qui grandit.
     const message = error instanceof Error ? error.message : String(error)
     const offline = isOfflineFailure(error)
     const firstPass = status.startup === "pending"
@@ -321,7 +333,7 @@ export async function syncNow(): Promise<void> {
       offline: offline || firstPass || status.offline,
       startup: "done",
     })
-    if (!offline && firstPass) scheduleStartupRetry()
+    if (!offline) scheduleRetry()
   } finally {
     running = false
   }
@@ -341,6 +353,8 @@ export function startCloudSync(): () => void {
     schedule(DEBOUNCE_MS)
   })
   const onOnline = () => {
+    retryAttempt = 0
+    clearRetry()
     schedule(0)
   }
   // Dès la coupure, on ferme boutique et quêtes : leur état local n'est plus
@@ -354,7 +368,7 @@ export function startCloudSync(): () => void {
   schedule(0)
   return () => {
     clearTimeout(timer)
-    clearStartupRetry()
+    clearRetry()
     offDirty()
     window.removeEventListener("online", onOnline)
     window.removeEventListener("offline", onOffline)

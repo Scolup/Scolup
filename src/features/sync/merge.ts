@@ -1,6 +1,7 @@
-// Règles de fusion entre appareils. Chaque fonction est commutative,
-// associative et idempotente : merge(a, b) = merge(b, a) et merge(a, a) = a.
-// C'est ce qui rend la synchronisation sûre sans serveur ni ordre d'écriture.
+// Règles de fusion entre appareils. Chaque fonction est commutative et
+// associative ; les listes « déjà vus » sont normalisées par tri, donc une
+// fusion répétée ne change plus le résultat. C'est ce qui rend la
+// synchronisation sûre sans serveur ni ordre d'écriture.
 //
 // Pur : pas de React, pas d'IndexedDB.
 
@@ -8,8 +9,6 @@ import { GRADE_STREAK_ID } from "@/features/quests/constants"
 import type { ProgressMap, QuestProgress } from "@/features/quests/types"
 import type { Ledger } from "@/features/quests/schoolEvents"
 import type { SubjectRecord } from "@/services/storage"
-
-const MAX_SEEN = 300 // même plafond que apply.ts
 
 // Comparaison déterministe quand deux versions ont le même horodatage : tous
 // les appareils choisissent la même.
@@ -28,8 +27,19 @@ function newest<T>(a: T, ta: number, b: T, tb: number): T {
   return canonical(a) >= canonical(b) ? a : b
 }
 
-function union(a: string[] | undefined, b: string[] | undefined): string[] {
-  return [...new Set([...(a ?? []), ...(b ?? [])])]
+// L'ordre des listes « déjà vus » n'a pas de sens métier : on le normalise pour
+// que deux appareils qui fusionnent les mêmes clés obtiennent exactement la même
+// liste, même s'ils les ont rencontrées dans un ordre différent. La comparaison
+// est volontairement simple (unités UTF-16), donc identique sur tous les
+// appareils ; un tri dépendant de la locale ne le serait pas.
+//
+// Aucun plafond ici : supprimer une clé « déjà vue » ferait recompter une note
+// ou un devoir au passage suivant. Les listes locales restent bornées par leur
+// propre code d'écriture (apply.ts, schoolEvents.ts).
+function mergeSeen(a: string[] | undefined, b: string[] | undefined): string[] {
+  return [...new Set([...(a ?? []), ...(b ?? [])])].sort((x, y) =>
+    x < y ? -1 : x > y ? 1 : 0
+  )
 }
 
 // ---- Réglages : le dernier écrit gagne, clé par clé ------------------------
@@ -83,8 +93,7 @@ function mergeProgressEntry(
   // Une période plus récente (nouvelle semaine) remplace l'ancienne.
   if (a.period !== b.period) return a.period > b.period ? a : b
   if (GAUGES.has(id)) return newest(a, a.u ?? 0, b, b.u ?? 0)
-  const seen =
-    a.seen || b.seen ? union(a.seen, b.seen).slice(-MAX_SEEN) : undefined
+  const seen = a.seen || b.seen ? mergeSeen(a.seen, b.seen) : undefined
   const hasU = a.u !== undefined || b.u !== undefined
   return {
     count: Math.max(a.count, b.count),
@@ -132,10 +141,8 @@ export function mergeLedgers(a: Ledger, b: Ledger): Ledger {
 // liste de l'autre au lieu de payer toutes les notes existantes comme neuves.
 export function mergeSeenGrades(
   a: string[] | null,
-  b: string[] | null,
-  cap: number
+  b: string[] | null
 ): string[] | null {
-  if (a === null) return b
-  if (b === null) return a
-  return union(a, b).slice(-cap)
+  if (a === null && b === null) return null
+  return mergeSeen(a ?? [], b ?? [])
 }

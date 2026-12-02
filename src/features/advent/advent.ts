@@ -149,11 +149,11 @@ export async function openDoor(
       return { status: state, fee }
     }
     const balance = balanceOf(wallet)
-    // The balance can be negative after two offline devices overspent: that
-    // must never block a free door.
+    // Un solde épuisé par deux appareils hors ligne ne doit jamais bloquer une
+    // porte gratuite.
     if (fee > 0 && balance < fee) {
       await tx.done
-      return { status: "poor", fee: fee - Math.max(0, balance) }
+      return { status: "poor", fee: fee - balance }
     }
 
     const reward = resolveReward(door, ownedOf(wallet))

@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb"
 import type { Wallet } from "@/features/shop/wallet"
 import { isSyncedSetting } from "@/features/sync/keys"
+import type { SyncMeta } from "./syncMeta"
 import { markDirty } from "./syncSignal"
 
 export interface SubjectRecord {
@@ -37,13 +38,23 @@ interface ScolupDB extends DBSchema {
     key: string
     value: number
   }
+  // État durable de la synchronisation, un enregistrement par compte.
+  syncMeta: {
+    key: string
+    value: SyncMeta
+  }
+  // Bail pris par l'onglet qui synchronise (repli sans Web Locks).
+  syncLock: {
+    key: string
+    value: string
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<ScolupDB>> | null = null
 
 export async function getDB(): Promise<IDBPDatabase<ScolupDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<ScolupDB>("scolup", 6, {
+    dbPromise = openDB<ScolupDB>("scolup", 8, {
       blocked() {
         window.dispatchEvent(new Event("scolup:storage-blocked"))
       },
@@ -72,6 +83,12 @@ export async function getDB(): Promise<IDBPDatabase<ScolupDB>> {
         }
         if (oldVersion < 6 && !db.objectStoreNames.contains("meta")) {
           db.createObjectStore("meta")
+        }
+        if (oldVersion < 7 && !db.objectStoreNames.contains("syncMeta")) {
+          db.createObjectStore("syncMeta")
+        }
+        if (oldVersion < 8 && !db.objectStoreNames.contains("syncLock")) {
+          db.createObjectStore("syncLock")
         }
       },
     }).catch((error: unknown) => {
