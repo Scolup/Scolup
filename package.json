@@ -31,7 +31,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "idb": "^8.0.4",
-    "litedirecte": "^1.2.1",
+    "litedirecte": "^1.2.2",
     "motion": "^14.14.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
@@ -58,8 +58,5 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0"
-  },
-  "patchedDependencies": {
-    "litedirecte@1.2.1": "patches/litedirecte@1.2.1.patch"
   }
 }
