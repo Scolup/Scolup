@@ -1,0 +1,74 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 70c4a2287be35e3bf2504a7727db5f9cf74632a3..ed6222a7284770aa04492d408370a4f23e2076f5 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -219,7 +219,11 @@ function buildHeaders(ctx, options = {}) {
+   }
+   if (options.useGtk) {
+     headers["X-GTK"] = options.useGtk;
+-    headers["Cookie"] = `GTK=${options.useGtk}`;
++    if (config.proxyUrl) {
++      headers["X-Procsy-Cookie"] = ctx.procsyCookie || `GTK=${options.useGtk}`;
++    } else {
++      headers["Cookie"] = `GTK=${options.useGtk}`;
++    }
+   }
+   return headers;
+ }
+@@ -3479,8 +3483,17 @@ async function fetchGtkToken(ctx) {
+     timeoutMs: getConfig(ctx).timeout
+   });
+   recordRateHit(ctx);
+-  const cookies = response.headers.get("set-cookie") || "";
+-  const match = cookies.match(/GTK=([^;]+)/);
++  const cookies = response.headers.get("x-procsy-set-cookie") || response.headers.get("set-cookie") || "";
++  let cookieHeader = cookies;
++  try {
++    const parsed = JSON.parse(cookies);
++    if (Array.isArray(parsed)) {
++      cookieHeader = parsed.map((setCookie) => String(setCookie).split(";")[0].trim()).filter(Boolean).join("; ");
++    }
++  } catch {
++  }
++  ctx.procsyCookie = cookieHeader;
++  const match = cookieHeader.match(/(?:^|;\s*)GTK=([^;]+)/);
+   return match ? match[1] : "";
+ }
+ async function handleTwoFactor(ctx, identifiant, motdepasse, uuid, options, gtk, twofaToken, xToken) {
+diff --git a/dist/index.js b/dist/index.js
+index 2e055c748cc6a81204a13756ff180cb0800b18fa..746471f33276cae9dbf9ca79f0effb916531b4f7 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -213,7 +213,11 @@ function buildHeaders(ctx, options = {}) {
+   }
+   if (options.useGtk) {
+     headers["X-GTK"] = options.useGtk;
+-    headers["Cookie"] = `GTK=${options.useGtk}`;
++    if (config.proxyUrl) {
++      headers["X-Procsy-Cookie"] = ctx.procsyCookie || `GTK=${options.useGtk}`;
++    } else {
++      headers["Cookie"] = `GTK=${options.useGtk}`;
++    }
+   }
+   return headers;
+ }
+@@ -3473,8 +3477,17 @@ async function fetchGtkToken(ctx) {
+     timeoutMs: getConfig(ctx).timeout
+   });
+   recordRateHit(ctx);
+-  const cookies = response.headers.get("set-cookie") || "";
+-  const match = cookies.match(/GTK=([^;]+)/);
++  const cookies = response.headers.get("x-procsy-set-cookie") || response.headers.get("set-cookie") || "";
++  let cookieHeader = cookies;
++  try {
++    const parsed = JSON.parse(cookies);
++    if (Array.isArray(parsed)) {
++      cookieHeader = parsed.map((setCookie) => String(setCookie).split(";")[0].trim()).filter(Boolean).join("; ");
++    }
++  } catch {
++  }
++  ctx.procsyCookie = cookieHeader;
++  const match = cookieHeader.match(/(?:^|;\s*)GTK=([^;]+)/);
+   return match ? match[1] : "";
+ }
+ async function handleTwoFactor(ctx, identifiant, motdepasse, uuid, options, gtk, twofaToken, xToken) {

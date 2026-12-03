@@ -4,6 +4,7 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons"
 import { clearApiError, type ApiErrorDetails } from "@/services/apiErrorStore"
 import { revealRoute } from "@/services/splash"
 import { Button } from "./ui/button"
+import { buttonVariants } from "./ui/button-variants"
 
 // Écran plein pour les erreurs API inattendues, après épuisement des 3
 // tentatives. Remplace l'application : le splash et les synchronisations en
@@ -28,11 +29,13 @@ export function ApiErrorScreen({ code, description }: ApiErrorDetails) {
       </span>
       <div className="flex flex-col gap-1.5">
         <h1 className="text-lg font-semibold text-foreground">
-          Quelque chose s'est mal passé
+          {code === "403" ? "Accès refusé" : "Quelque chose s'est mal passé"}
         </h1>
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Scolup n'a pas pu charger tes données après plusieurs essais.
-        </p>
+        {code !== "403" && (
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Scolup n'a pas pu charger tes données après plusieurs essais.
+          </p>
+        )}
       </div>
       <div className="flex w-full max-w-xs flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-4">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -45,16 +48,25 @@ export function ApiErrorScreen({ code, description }: ApiErrorDetails) {
           {description}
         </p>
       </div>
-      <Button
-        type="button"
-        onClick={() => {
-          clearApiError()
-          window.location.reload()
-        }}
-        className="min-h-11 px-6"
-      >
-        Réessayer
-      </Button>
+      {code === "403" ? (
+        <a
+          className={buttonVariants({ className: "min-h-11 px-6" })}
+          href="https://www.ecoledirecte.com/"
+        >
+          Ouvrir ÉcoleDirecte
+        </a>
+      ) : (
+        <Button
+          type="button"
+          onClick={() => {
+            clearApiError()
+            window.location.reload()
+          }}
+          className="min-h-11 px-6"
+        >
+          Réessayer
+        </Button>
+      )}
     </div>
   )
 }

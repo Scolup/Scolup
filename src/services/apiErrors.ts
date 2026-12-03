@@ -18,6 +18,14 @@ const EXPECTED_CODES = new Set([
   "526", // renouvellement expiré
 ])
 
+export function isForbiddenApiError(
+  err: unknown
+): err is EdError & ({ code: "403" } | { statusCode: 403 }) {
+  return (
+    err instanceof EdError && (err.code === "403" || err.statusCode === 403)
+  )
+}
+
 export function isUnexpectedApiError(err: unknown): err is EdError {
   return (
     err instanceof EdError &&
@@ -27,6 +35,14 @@ export function isUnexpectedApiError(err: unknown): err is EdError {
 }
 
 export function reportUnexpectedApiError(err: EdError): void {
+  if (isForbiddenApiError(err)) {
+    reportApiError({
+      code: "403",
+      description:
+        "La connexion à ÉcoleDirecte depuis Scolup a été refusée. Tu peux consulter tes données sur ÉcoleDirecte.",
+    })
+    return
+  }
   const raw = (err.raw as { message?: unknown } | null)?.message
   reportApiError({
     code: err.code,

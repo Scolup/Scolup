@@ -1,5 +1,9 @@
 import { EdAuthError, Litedirecte, indexedDBStorage } from "litedirecte"
-import { isUnexpectedApiError, reportUnexpectedApiError } from "./apiErrors"
+import {
+  isForbiddenApiError,
+  isUnexpectedApiError,
+  reportUnexpectedApiError,
+} from "./apiErrors"
 import { markRenewTokenExpired } from "./apiErrorStore"
 
 const MAX_ATTEMPTS = 3
@@ -15,6 +19,10 @@ async function withRetries<T>(
     try {
       return await task()
     } catch (error) {
+      if (isForbiddenApiError(error)) {
+        reportUnexpectedApiError(error)
+        throw error
+      }
       if (!isUnexpectedApiError(error)) throw error
       if (attempt === maxAttempts) {
         reportUnexpectedApiError(error)
@@ -59,12 +67,19 @@ function guard<T extends object>(namespace: T): T {
   })
 }
 
+// `patches/litedirecte@1.2.1.patch` fait passer tous les cookies du GTK par les
+// en-têtes Procsy (X-Procsy-Set-Cookie / X-Procsy-Cookie) : sans eux, l'ENT
+// répond 505 en navigateur même avec de bons identifiants.
 const client = new Litedirecte({
   storage: indexedDBStorage,
-  proxyUrl: "https://proxy.scolup.com",
+  proxyUrl: import.meta.env.VITE_PROCSY_URL,
   maxRetries: 2,
-  userAgent: `Scolup/${__APP_VERSION__} (iPhone; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5.2 Mobile/15E148 EDMOBILE v8.1.0`,
   onError(error: unknown) {
+    // A non-JSON 403 is a parse error in the SDK, which would otherwise retry it.
+    if (isForbiddenApiError(error)) {
+      reportUnexpectedApiError(error)
+      throw error
+    }
     // 526 vient du renouvellement interne et est avalé par le SDK : on le
     // remonte à la feuille de reconnexion au lieu de le masquer derrière 520.
     if (error instanceof EdAuthError && error.code === "526") {
