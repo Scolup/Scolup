@@ -27,7 +27,7 @@ import {
 import { AdventDoorBadge } from "@/pages/advent/components/AdventDoorBadge"
 
 const SCHOOL_LINKS = [
-  { icon: Chair02Icon, label: "Absences", path: "/absences" },
+  { icon: Chair02Icon, label: "Assiduité", path: "/attendance" },
   { icon: StickyNote02Icon, label: "Post-its", path: "/post-its" },
 ] as const
 

@@ -4,6 +4,7 @@ import {
   Chair02Icon,
   CheckmarkCircle02Icon,
   Clock01Icon,
+  Comment01Icon,
 } from "@hugeicons/core-free-icons"
 import { FadeIn } from "@/components/FadeIn"
 import type { AttendanceStats, MiscEvent } from "../types"
@@ -15,11 +16,13 @@ import { Notice } from "./Notice"
 
 export function AbsencesContent({
   eventCount,
+  observations,
   sanctions,
   dispenses,
   stats,
 }: {
   eventCount: number
+  observations: MiscEvent[]
   sanctions: MiscEvent[]
   dispenses: MiscEvent[]
   stats: AttendanceStats
@@ -67,6 +70,15 @@ export function AbsencesContent({
           renderRow={(event, last) => (
             <AttendanceRow event={event} last={last} />
           )}
+        />
+      )}
+
+      {observations.length > 0 && (
+        <EventSection
+          title="Observations"
+          icon={Comment01Icon}
+          events={observations}
+          renderRow={(event, last) => <MiscRow event={event} last={last} />}
         />
       )}
 

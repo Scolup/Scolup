@@ -29,6 +29,7 @@ export interface AttendanceStats {
 
 export interface AttendancePayload {
   events: AttendanceEvent[]
+  observations: MiscEvent[]
   sanctions: MiscEvent[]
   dispenses: MiscEvent[]
 }

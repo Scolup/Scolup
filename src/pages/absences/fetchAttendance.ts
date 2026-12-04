@@ -4,6 +4,7 @@ import type { AttendancePayload } from "./types"
 
 export const EMPTY_ATTENDANCE: AttendancePayload = {
   events: [],
+  observations: [],
   sanctions: [],
   dispenses: [],
 }
@@ -17,6 +18,8 @@ export async function fetchAttendance(): Promise<AttendancePayload> {
       absencesRetards?: unknown
       sanctionsEncouragements?: unknown
       dispenses?: unknown
+      suiviComportement?: unknown
+      parametrage?: unknown
     }
     return parseAttendance(result)
   } catch (err) {

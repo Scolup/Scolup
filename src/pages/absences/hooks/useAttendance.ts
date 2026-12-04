@@ -9,6 +9,7 @@ import type { AttendanceEvent, MiscEvent } from "../types"
 
 interface AttendanceModel {
   events: AttendanceEvent[]
+  observations: MiscEvent[]
   sanctions: MiscEvent[]
   dispenses: MiscEvent[]
   isEmpty: boolean
@@ -35,7 +36,7 @@ export function useAttendance(): AttendanceModel {
     stats,
     loading,
     error: error
-      ? errorMessage(error, "Impossible de charger les absences.")
+      ? errorMessage(error, "Impossible de charger l'assiduité.")
       : null,
     retry: () => setReloadKey((key) => key + 1),
   }

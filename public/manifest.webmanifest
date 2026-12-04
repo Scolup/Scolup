@@ -54,8 +54,8 @@
       ]
     },
     {
-      "name": "Absences",
-      "url": "/absences",
+      "name": "Assiduité",
+      "url": "/attendance",
       "icons": [
         {
           "src": "/icons/icon-192.png",

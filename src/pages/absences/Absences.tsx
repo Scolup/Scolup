@@ -15,6 +15,7 @@ export function Absences() {
   const navigate = useNavigate()
   const {
     events,
+    observations,
     sanctions,
     dispenses,
     isEmpty,
@@ -47,7 +48,7 @@ export function Absences() {
           <HugeiconsIcon icon={ArrowLeftIcon} className="size-5" />
         </Button>
         <h1 className="truncate text-base font-semibold text-foreground">
-          Absences
+          Assiduité
         </h1>
       </div>
 
@@ -61,12 +62,13 @@ export function Absences() {
         ) : isEmpty ? (
           <EmptyState
             icon={Chair02Icon}
-            title="Aucune absence"
-            description="Tu n'as aucune absence ni aucun retard enregistré."
+            title="Rien à signaler"
+            description="Aucune absence, aucun retard et aucune observation enregistrés."
           />
         ) : (
           <AbsencesContent
             eventCount={events.length}
+            observations={observations}
             sanctions={sanctions}
             dispenses={dispenses}
             stats={stats}

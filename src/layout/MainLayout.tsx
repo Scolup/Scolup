@@ -238,7 +238,11 @@ export function MainLayout({
                   element={<Navigate to="/rubis?tab=boutique" replace />}
                 />
                 <Route path="rubis" element={<RubiesPage />} />
-                <Route path="absences" element={<Absences />} />
+                <Route
+                  path="absences"
+                  element={<Navigate to="/attendance" replace />}
+                />
+                <Route path="attendance" element={<Absences />} />
                 <Route path="post-its" element={<PostIts />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
