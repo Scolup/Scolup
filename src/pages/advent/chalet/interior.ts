@@ -495,8 +495,9 @@ export function buildInterior(scene: T.Scene, m: ModelTools) {
     ).rotation.x = -Math.PI / 2
   }
   const giftPaper = surfaceDetail("paper")
-  const gifts = CHALET_GIFTS.map(({ id }, index) => {
-    const { x, z, angle, scale } = GIFT_SPOTS[index]
+  const gifts = CHALET_GIFTS.map(({ id }) => {
+    const spotIndex = id - 1
+    const { x, z, angle, scale } = GIFT_SPOTS[spotIndex]
     m.mesh(
       packages,
       shadowPlane,

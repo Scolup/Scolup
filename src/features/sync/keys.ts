@@ -4,7 +4,6 @@ const SYNCED_SETTINGS = new Set([
   "theme",
   "accent-color",
   "deco-theme",
-  "jose-accessory",
   "gradesAverageMethod",
   "gradesAverageScale",
   "hideGradeQuests",

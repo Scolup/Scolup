@@ -12,7 +12,6 @@ import {
 } from "./promoCodes"
 import { track } from "@/features/quests/service"
 import { periodKey } from "@/features/quests/period"
-import { JOSE_CHRISTMAS_HAT } from "./decoThemes"
 import { getDevState, setDevState } from "@/services/dev"
 import { getDB } from "@/services/storage"
 import { markDirty } from "@/services/syncSignal"
@@ -40,7 +39,7 @@ export const EMPTY_SHOP: ShopState = { owned: [], weeks: {}, coupons: {} }
 function withDevOwned(owned: string[]): string[] {
   const dev = getDevState()
   if (dev.unlocked) {
-    return [...SHOP_ITEMS.map((item) => item.id), JOSE_CHRISTMAS_HAT]
+    return SHOP_ITEMS.map((item) => item.id)
   }
   if (dev.owned.length === 0) return owned
   return [...new Set([...owned, ...dev.owned])]
