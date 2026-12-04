@@ -12,6 +12,7 @@ import {
 } from "@/features/shop/wallet"
 import { getDB } from "@/services/storage"
 import { markDirty } from "@/services/syncSignal"
+import { getDevState } from "@/services/dev"
 import {
   adventActive,
   adventId,
@@ -176,6 +177,13 @@ export async function openDoor(
     // Always written, even for 0 rubies: it is the fact "this door is open".
     next = earnNow(next, adventId(day), rubies, periodKey("weekly", now))
     if (fee > 0) next = spend(next, lateFeeId(day), fee)
+
+    // In dev mode, opening a day must not save it to sync:
+    // we only simulate the open locally without writing to the wallet or marking dirty.
+    const dev = getDevState()
+    if (import.meta.env.DEV && (dev.unlocked || dev.rubies !== null)) {
+      return { status: "ok", fee, reward }
+    }
 
     await writeWallet(store, next)
     await tx.done

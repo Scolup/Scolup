@@ -7,13 +7,11 @@ import {
   CookieIcon,
   GiftIcon,
   IceSkatingIcon,
-  LockIcon,
   MoonStarIcon,
   PineTreeIcon,
   SnowflakeIcon,
   SocksIcon,
   StarIcon,
-  Tick02Icon,
 } from "@hugeicons/core-free-icons"
 import { CHALET_INVITATION_DAY } from "@/features/advent/calendar"
 import type { DoorView } from "../hooks/useAdventPage"
@@ -119,41 +117,7 @@ export function AdventGrid({
                   aria-hidden="true"
                 />
               )}
-              <span className="advent-door-number">
-                {door.day}
-                {door.mystery && door.state !== "opened" && (
-                  <span aria-hidden="true" className="-mt-1 text-xs opacity-60">
-                    ?
-                  </span>
-                )}
-              </span>
-              {door.state === "opened" && (
-                <HugeiconsIcon
-                  icon={Tick02Icon}
-                  strokeWidth={2}
-                  className="size-3 opacity-80"
-                  aria-hidden="true"
-                />
-              )}
-              {door.state === "locked" && (
-                <HugeiconsIcon
-                  icon={LockIcon}
-                  strokeWidth={2}
-                  className="size-3.5 opacity-50"
-                  aria-hidden="true"
-                />
-              )}
-              {door.state === "late" && door.fee > 0 && (
-                <span className="advent-fee">
-                  <img
-                    src="/ruby.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="size-3"
-                  />
-                  {door.fee}
-                </span>
-              )}
+              <span className="advent-door-number">{door.day}</span>
             </button>
           </li>
         )

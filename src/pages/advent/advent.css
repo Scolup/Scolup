@@ -49,17 +49,6 @@
   text-align: center;
 }
 
-.advent-title {
-  margin: 0;
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: clamp(1.72rem, 3.5vw, 2.65rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
 .advent-note {
   margin: 0;
   color: var(--muted-foreground);
@@ -339,15 +328,6 @@
   }
 }
 
-.advent-fee {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-weight: 650;
-}
-
 .advent-jose {
   grid-area: 2 / 3 / 6 / 7;
   position: relative;
@@ -373,56 +353,7 @@
   animation-delay: 190ms;
 }
 
-.advent-ornaments {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-}
-
-.advent-ornament {
-  position: absolute;
-  width: clamp(1.15rem, 2.55vw, 2.5rem);
-  height: auto;
-  opacity: 0.7;
-  animation: advent-icon-drop var(--duration-slow) var(--ease-out) backwards;
-  animation-delay: 150ms;
-}
-
-.advent-ornament-stars {
-  top: 14%;
-  left: 7%;
-  color: var(--advent-deco-gold);
-  rotate: -14deg;
-}
-
-.advent-ornament-cane {
-  top: 14%;
-  right: 7%;
-  color: var(--advent-ribbon);
-  rotate: 20deg;
-}
-
-.advent-ornament-snow {
-  right: 9%;
-  bottom: 26%;
-  color: var(--advent-deco-pine);
-  rotate: 12deg;
-}
-
-.advent-ornament-gift {
-  bottom: 18%;
-  left: 9%;
-  color: var(--advent-ribbon);
-  rotate: -13deg;
-}
-
-.advent-ornament-tree {
-  right: 24%;
-  bottom: 6%;
-  color: var(--advent-deco-pine);
-  rotate: 9deg;
-}
+/* Ornaments and their animations have been removed */
 
 @keyframes door-open {
   from {
@@ -450,16 +381,6 @@
   from {
     opacity: 0;
     transform: translate3d(0, -0.75rem, 0) scale(0.85);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .advent-drop,
-  .advent-drop .advent-door-art,
-  .advent-jose > [role="status"],
-  .advent-jose-mascot,
-  .advent-ornament {
-    animation: none;
   }
 }
 
@@ -493,30 +414,6 @@
   .advent-jose > [role="status"] {
     width: min(78%, 18rem);
     min-height: 3.45rem;
-  }
-
-  .advent-ornament-stars {
-    top: 16%;
-    left: 2%;
-  }
-
-  .advent-ornament-cane {
-    top: 16%;
-    right: 3%;
-  }
-
-  .advent-ornament-snow {
-    right: 9%;
-    bottom: 28%;
-  }
-
-  .advent-ornament-tree {
-    right: 22%;
-    bottom: 6%;
-  }
-
-  .advent-ornament-gift {
-    bottom: 18%;
   }
 
   .advent-jose-mascot {

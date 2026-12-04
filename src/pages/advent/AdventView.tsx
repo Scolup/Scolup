@@ -1,12 +1,4 @@
 import "./advent.css"
-import {
-  CandyCaneIcon,
-  GiftIcon,
-  PineTreeIcon,
-  SnowflakeIcon,
-  StarsIcon,
-} from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import { Jose } from "@/components/Jose"
 import { JoseBubble } from "@/components/JoseBubble"
 import { AdventGrid } from "./components/AdventGrid"
@@ -24,11 +16,8 @@ export function AdventView({
 }) {
   return (
     <div className="advent-layout">
-      <section aria-labelledby="advent-title" className="advent-calendar">
+      <section className="advent-calendar">
         <div className="advent-calendar-info">
-          <h2 id="advent-title" className="advent-title">
-            Calendrier de l'Avent
-          </h2>
           {page.offline && (
             <p role="status" className="advent-note">
               Reconnecte-toi pour ouvrir les cases.
@@ -43,33 +32,6 @@ export function AdventView({
           />
 
           <aside className="advent-jose">
-            <div aria-hidden="true" className="advent-ornaments">
-              <HugeiconsIcon
-                icon={StarsIcon}
-                className="advent-ornament advent-ornament-stars"
-                strokeWidth={1.55}
-              />
-              <HugeiconsIcon
-                icon={CandyCaneIcon}
-                className="advent-ornament advent-ornament-cane"
-                strokeWidth={1.55}
-              />
-              <HugeiconsIcon
-                icon={SnowflakeIcon}
-                className="advent-ornament advent-ornament-snow"
-                strokeWidth={1.55}
-              />
-              <HugeiconsIcon
-                icon={GiftIcon}
-                className="advent-ornament advent-ornament-gift"
-                strokeWidth={1.55}
-              />
-              <HugeiconsIcon
-                icon={PineTreeIcon}
-                className="advent-ornament advent-ornament-tree"
-                strokeWidth={1.55}
-              />
-            </div>
             <JoseBubble text={page.speech.text} tick={page.speech.tick} />
             <Jose
               mood={page.speech.mood}
