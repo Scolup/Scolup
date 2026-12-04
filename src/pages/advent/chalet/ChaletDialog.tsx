@@ -186,19 +186,30 @@ function ChaletView({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let active = true
-    void import("./chaletScene")
-      .then(({ createChalet }) => {
-        if (active) startScene(createChalet)
-      })
-      .catch(() => {
+    ;(async () => {
+      // If the dialog is closed, clean up any existing scene immediately
+      if (!open) {
+        scene.current?.dispose()
+        scene.current = null
+        setStatus("loading")
+        return
+      }
+      try {
+        const { createChalet } = await import("./chaletScene")
+        if (active) {
+          startScene(createChalet)
+          setStatus("ready")
+        }
+      } catch {
         if (active) setStatus("fallback")
-      })
+      }
+    })()
     return () => {
       active = false
       scene.current?.dispose()
       scene.current = null
     }
-  }, [])
+  }, [open])
 
   useEffect(() => {
     if (status === "ready")

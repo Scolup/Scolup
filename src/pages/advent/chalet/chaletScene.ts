@@ -37,13 +37,12 @@ export function createChalet(
   events: Events,
   initial: ViewState
 ) {
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.45))
+  const renderer = new T.WebGLRenderer({ antialias: false, alpha: false })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0))
   renderer.setClearColor(0x172c3c)
-  renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.14
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.toneMapping = T.NoToneMapping
+  renderer.toneMappingExposure = 1
+  renderer.shadowMap.enabled = false
   const canvas = renderer.domElement
   canvas.setAttribute("aria-hidden", "true")
   host.appendChild(canvas)
