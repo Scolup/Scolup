@@ -10,6 +10,7 @@ import {
 import { SECTIONS, type SectionId } from "./sections"
 import { AccountSettings } from "./components/AccountSettings"
 import { DataSettings } from "./components/DataSettings"
+import { DevSettings } from "./components/DevSettings"
 import { GeneralSettings } from "./components/GeneralSettings"
 import { GradesSettings } from "./components/GradesSettings"
 import { SettingsNav } from "./components/SettingsNav"
@@ -25,6 +26,7 @@ const VIEWS: Record<SectionId, ComponentType> = {
   grades: GradesSettings,
   data: DataSettings,
   account: AccountSettings,
+  dev: DevSettings,
 }
 
 export function SettingsDialog({

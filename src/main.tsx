@@ -7,12 +7,14 @@ import { LazyMotion, MotionConfig, domMax } from "motion/react"
 import "./index.css"
 import App from "./App"
 import { registerServiceWorker } from "./services/serviceWorker"
+import { installDevClock } from "./services/dev"
 import { ErrorBoundary } from "./components/ErrorBoundary"
 import { ApiErrorScreen } from "./components/ApiErrorScreen"
 import { ThemeProvider } from "./components/ThemeProvider"
 import { apiErrorStore } from "./services/apiErrorStore"
 import { armSplashReset } from "./services/splashReset"
 
+installDevClock()
 registerServiceWorker()
 armSplashReset()
 

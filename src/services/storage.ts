@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb"
 import type { Wallet } from "@/features/shop/wallet"
 import { isSyncedSetting } from "@/features/sync/keys"
+import { realNow } from "./dev"
 import { markDirty } from "./syncSignal"
 
 export interface SubjectRecord {
@@ -99,7 +100,7 @@ export async function setSetting(
   const tx = db.transaction(["settings", "meta"], "readwrite")
   await Promise.all([
     tx.objectStore("settings").put(value, key),
-    tx.objectStore("meta").put(Date.now(), `s:${key}`),
+    tx.objectStore("meta").put(realNow(), `s:${key}`),
     tx.done,
   ])
   markDirty()
@@ -132,7 +133,7 @@ export async function readLastSeen(key: string): Promise<number> {
 }
 
 export async function markSeen(key: string): Promise<void> {
-  await setSetting(`seen:${key}`, String(Date.now()))
+  await setSetting(`seen:${key}`, String(realNow()))
 }
 
 // Wipes every trace of Scolup data from the device (preferences, rubies,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react"
 import { ld } from "@/services/litedirecte"
 import { requestSync } from "@/services/cloudSync"
+import { realNow } from "@/services/dev"
 
 // Seuil minimal entre deux rafraîchissements pour éviter les tempêtes.
 const REFRESH_MIN_MS = 60_000
@@ -8,7 +9,7 @@ const REFRESH_MIN_MS = 60_000
 let lastAttempt = 0
 
 function shouldRefresh(): boolean {
-  const now = Date.now()
+  const now = realNow()
   if (now - lastAttempt < REFRESH_MIN_MS) return false
   try {
     const lastSync = ld.sync.getState().lastSync

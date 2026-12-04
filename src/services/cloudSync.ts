@@ -31,6 +31,7 @@ import {
 import type { SyncListing } from "./cloudTransport"
 import { ld } from "./litedirecte"
 import { mergeIntoLocal, type Applied } from "./syncState"
+import { realNow } from "./dev"
 import type { SyncState } from "@/features/sync/document"
 import { onDirty } from "./syncSignal"
 
@@ -234,7 +235,7 @@ async function runOnce(): Promise<void> {
         if (doc.deviceId !== id || doc.accountId !== accountId) {
           return
         }
-        if (Date.now() - doc.savedAt > STALE_MS) {
+        if (realNow() - doc.savedAt > STALE_MS) {
           stale.push(...nodes)
         } else {
           peers.push(doc)
@@ -260,7 +261,7 @@ async function runOnce(): Promise<void> {
       accountId,
       deviceId: me,
       rev,
-      savedAt: Date.now(),
+      savedAt: realNow(),
       ...state,
     }
     const folder = await ensureSyncFolder(listing)
@@ -304,7 +305,7 @@ export async function syncNow(): Promise<void> {
     clearStartupRetry()
     updateStatus({
       state: "idle",
-      lastSync: Date.now(),
+      lastSync: realNow(),
       startup: "done",
       offline: false,
     })

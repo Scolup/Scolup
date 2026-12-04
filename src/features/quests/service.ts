@@ -2,6 +2,7 @@ import { reloadRubies } from "@/features/shop/rubies"
 import { earn, hasEarned } from "@/features/shop/wallet"
 import { readWallet, writeWallet } from "@/features/shop/walletStore"
 import { getDB, getSetting } from "@/services/storage"
+import { realNow } from "@/services/dev"
 import { triggerHapticLight } from "@/services/haptics"
 import { markDirty } from "@/services/syncSignal"
 import { activeQuests } from "./filters"
@@ -240,7 +241,7 @@ export async function syncGrades(grades: any[]): Promise<void> {
         count: streak,
         period: "once",
         done: false,
-        u: Date.now(),
+        u: realNow(),
       }
       await store.put(JSON.stringify(progress), PROGRESS_KEY)
     }

@@ -1,4 +1,5 @@
 import { type SubjectRecord } from "@/services/storage"
+import { realNow } from "@/services/dev"
 import { isSubjectColor } from "./colors"
 import { subjectId, type SubjectInput, defaultSubjectCoef } from "./names"
 import { loadSubjects, persist } from "./store"
@@ -62,7 +63,7 @@ export async function updateSubject(
           current.coef > 0
         ? Math.min(15, Math.max(1, Math.trunc(current.coef)))
         : undefined
-  const next: SubjectRecord = { ...current, updatedAt: Date.now() }
+  const next: SubjectRecord = { ...current, updatedAt: realNow() }
   if (customName) next.customName = customName
   else delete next.customName
   if (customColor) next.customColor = customColor
@@ -82,7 +83,7 @@ export async function resetSubject(id: string): Promise<SubjectRecord[]> {
   const index = list.findIndex((entry) => entry.id === id)
   if (index === -1) return list
   const { customName: _n, customColor: _c, coef: _k, ...rest } = list[index]
-  list[index] = { ...rest, updatedAt: Date.now() }
+  list[index] = { ...rest, updatedAt: realNow() }
   await persist(list)
   return list
 }
