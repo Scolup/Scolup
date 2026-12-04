@@ -20,7 +20,7 @@ export function PostItCard({
     <article
       style={rank !== null ? ({ "--i": rank } as CSSProperties) : undefined}
       className={cn(
-        "max-w-full min-w-0 press-lg overflow-hidden rounded-2xl border p-4",
+        "mb-3 max-w-full min-w-0 press-lg break-inside-avoid overflow-hidden rounded-2xl border p-4",
         rank !== null && "rise",
         note.tint
       )}

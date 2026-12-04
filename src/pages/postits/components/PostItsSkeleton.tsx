@@ -6,15 +6,14 @@ export function PostItsSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto flex w-full max-w-7xl flex-wrap items-start justify-center gap-3 px-4 py-4"
+      className="mx-auto w-full max-w-7xl columns-1 gap-3 px-4 py-4 sm:columns-2 lg:columns-3 2xl:columns-4"
     >
       {HEIGHTS.map((height, index) => (
-        <div
+        <Skeleton
           key={index}
-          className="w-full min-w-0 sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(33.333%_-_0.5rem)] 2xl:w-[calc(25%_-_0.5625rem)]"
-        >
-          <Skeleton className="w-full rounded-2xl" style={{ height }} />
-        </div>
+          className="mb-3 w-full break-inside-avoid rounded-2xl"
+          style={{ height }}
+        />
       ))}
     </div>
   )
