@@ -1,4 +1,4 @@
-import { Suspense } from "react"
+import { Suspense, type ComponentProps } from "react"
 import { Navigate, useNavigate } from "react-router"
 import { HomePage } from "@/pages/home/HomePage"
 import {
@@ -16,10 +16,11 @@ import { SettingsDialog } from "./lazyPages"
 export function HomeRoute({
   settings = false,
   sectionId,
+  ...homeProps
 }: {
   settings?: boolean
   sectionId?: string
-}) {
+} & ComponentProps<typeof HomePage>) {
   const navigate = useNavigate()
   const redirects =
     sectionId === "general" ||
@@ -29,7 +30,7 @@ export function HomeRoute({
 
   return (
     <>
-      <HomePage />
+      <HomePage {...homeProps} />
       {settings && (
         <Suspense fallback={null}>
           <SettingsDialog

@@ -136,17 +136,28 @@ export async function markSeen(key: string): Promise<void> {
   await setSetting(`seen:${key}`, String(realNow()))
 }
 
-// Wipes every trace of Scolup data from the device (preferences, rubies,
-// quests...), called on logout so the next account on this browser starts
-// clean. It clears every object store rather than a fixed list, so a store
-// added later is wiped too without having to remember this function. The
-// cloud copy is untouched: it restores the data at the next login.
+// Clear shared data at sign-out. Family wallets, quests and preferences are
+// keyed by the family account because they cannot be restored from Cloud.
 export async function clearAllData(): Promise<void> {
   const db = await getDB()
-  await Promise.all(Array.from(db.objectStoreNames, (name) => db.clear(name)))
+  await Promise.all(
+    Array.from(db.objectStoreNames, async (name) => {
+      if (name !== "shop" && name !== "quests" && name !== "settings")
+        return db.clear(name)
+      const tx = db.transaction(name, "readwrite")
+      const keys = await tx.store.getAllKeys()
+      await Promise.all(
+        keys
+          .filter((key) => !key.startsWith("family:"))
+          .map((key) => tx.store.delete(key))
+      )
+      await tx.done
+    })
+  )
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("scolup:")) localStorage.removeItem(key)
+      if (key.startsWith("scolup:") && !key.startsWith("scolup:family:"))
+        localStorage.removeItem(key)
     }
   } catch {
     // localStorage indisponible : il n'y a rien à effacer.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { loadQuestState, subscribeQuests } from "./service"
 import { activeQuests } from "./filters"
+import { FAMILY_QUESTS } from "./familyCatalog"
 import { QUESTS } from "./catalog"
 import { questPeriod } from "./period"
 import { questView } from "./view"
@@ -21,6 +22,7 @@ export interface QuestItem extends QuestDef {
 interface QuestSnapshot {
   progress: ProgressMap
   hideGrades: boolean
+  family?: boolean
 }
 
 const EMPTY: QuestSnapshot = { progress: {}, hideGrades: false }
@@ -40,7 +42,10 @@ export function useQuests(): { quests: QuestItem[]; hideGrades: boolean } {
 
   return useMemo(() => {
     const now = new Date()
-    const quests = activeQuests(QUESTS, snapshot.hideGrades)
+    const quests = activeQuests(
+      snapshot.family ? FAMILY_QUESTS : QUESTS,
+      snapshot.hideGrades
+    )
       .filter((quest) => !quest.income)
       .map((quest) => ({
         ...quest,

@@ -2,6 +2,8 @@ import {
   Calendar02Icon,
   Comment03Icon,
   Home01Icon,
+  File01Icon,
+  Money01Icon,
   LibraryIcon,
   Mortarboard01Icon,
 } from "@hugeicons/core-free-icons"
@@ -19,10 +21,29 @@ export const TABS = [
   { value: "grades", path: "/grades", label: "Notes", icon: Mortarboard01Icon },
 ]
 
-export function tabForPath(pathname: string): string {
-  return TABS.find((tab) => tab.path === pathname)?.value ?? "home"
+export const FAMILY_TABS = [
+  TABS[0],
+  {
+    value: "finances",
+    path: "/finances",
+    label: "Finances",
+    icon: Money01Icon,
+  },
+  TABS[1],
+  {
+    value: "documents",
+    path: "/documents",
+    label: "Documents",
+    icon: File01Icon,
+  },
+]
+
+export const CHILD_TABS = TABS
+
+export function tabForPath(pathname: string, tabs = TABS): string {
+  return tabs.find((tab) => tab.path === pathname)?.value ?? "home"
 }
 
-export function pathForTab(value: string): string {
-  return TABS.find((tab) => tab.value === value)?.path ?? "/"
+export function pathForTab(value: string, tabs = TABS): string {
+  return tabs.find((tab) => tab.value === value)?.path ?? "/"
 }

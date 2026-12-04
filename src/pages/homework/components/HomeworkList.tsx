@@ -12,7 +12,7 @@ export interface HomeworkListProps {
   error: string | null
   onRetry: () => void
   pending: Set<string>
-  onToggle: (assignment: Assignment) => void
+  onToggle?: (assignment: Assignment) => void
   onSelect: (assignment: Assignment) => void
 }
 

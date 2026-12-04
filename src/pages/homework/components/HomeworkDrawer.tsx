@@ -60,8 +60,8 @@ export function HomeworkDrawer({
   error: string | null
   onRetry: () => void
   pending: boolean
-  onToggle: (assignment: Assignment) => void
-  comment: CommentComposer
+  onToggle?: (assignment: Assignment) => void
+  comment?: CommentComposer
   onClose: () => void
 }) {
   const shown = detail ?? assignment

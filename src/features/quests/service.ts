@@ -1,3 +1,6 @@
+import { ld } from "@/services/litedirecte"
+import { familyStorageKey } from "@/features/family/storageKeys"
+import { FAMILY_QUESTS } from "./familyCatalog"
 import { reloadRubies } from "@/features/shop/rubies"
 import { earn, hasEarned } from "@/features/shop/wallet"
 import { readWallet, writeWallet } from "@/features/shop/walletStore"
@@ -90,16 +93,19 @@ async function hideGrades(): Promise<boolean> {
 export async function loadQuestState(): Promise<{
   progress: ProgressMap
   hideGrades: boolean
+  family?: boolean
 }> {
   try {
     const db = await getDB()
+    const family = ld.auth.isFamilyAccount()
     const [progressRaw, legacyRaw] = await Promise.all([
-      db.get("quests", PROGRESS_KEY),
-      db.get("quests", LEGACY_REWARDED_KEY),
+      db.get("quests", familyStorageKey(PROGRESS_KEY)),
+      family ? undefined : db.get("quests", LEGACY_REWARDED_KEY),
     ])
     return {
       progress: parseProgress(progressRaw, legacyRaw),
-      hideGrades: await hideGrades(),
+      hideGrades: !family && (await hideGrades()),
+      family,
     }
   } catch {
     return { progress: {}, hideGrades: false }
@@ -113,8 +119,11 @@ export async function track(
   payload?: QuestPayload
 ): Promise<void> {
   try {
+    const family = ld.auth.isFamilyAccount()
+    if (family !== event.startsWith("family-")) return
+    const questKey = familyStorageKey(PROGRESS_KEY)
     const now = new Date()
-    const hide = await hideGrades()
+    const hide = !family && (await hideGrades())
     const db = await getDB()
     if (key !== undefined && HOMEWORK_EVENTS.has(event)) {
       const ledger = readJson<Ledger>(await db.get("quests", LEDGER_KEY), {})
@@ -125,18 +134,18 @@ export async function track(
     const shop = tx.objectStore("shop")
 
     const [progressRaw, legacyRaw] = await Promise.all([
-      quests.get(PROGRESS_KEY),
-      quests.get(LEGACY_REWARDED_KEY),
+      quests.get(questKey),
+      family ? undefined : quests.get(LEGACY_REWARDED_KEY),
     ])
     const { progress, completed } = applyEvent(
-      activeQuests(QUESTS, hide),
+      activeQuests(family ? FAMILY_QUESTS : QUESTS, hide),
       parseProgress(progressRaw, legacyRaw),
       event,
       now,
       key,
       payload
     )
-    await quests.put(JSON.stringify(progress), PROGRESS_KEY)
+    await quests.put(JSON.stringify(progress), questKey)
 
     // Rewards are earned, not credited: the student claims them in the shop.
     // Each one is recorded under a deterministic id, so a reward another
@@ -171,6 +180,7 @@ export async function syncHomework(
   items: any[],
   fromScolup = false
 ): Promise<void> {
+  if (ld.auth.isFamilyAccount()) return
   try {
     const now = new Date()
     const db = await getDB()
@@ -203,6 +213,7 @@ export async function syncHomework(
 }
 
 export async function syncGrades(grades: any[]): Promise<void> {
+  if (ld.auth.isFamilyAccount()) return
   try {
     const lites = grades.map(toGradeLite)
     // Read before the transaction opens: it must not wait on another store.

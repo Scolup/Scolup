@@ -62,7 +62,8 @@ export default defineConfig(({ mode }) => ({
     __APP_VERSION__: JSON.stringify(version),
     __APP_BUILD__: JSON.stringify(commitHash()),
     "import.meta.env.VITE_PROCSY_URL": JSON.stringify(
-      (mode === "development" && loadEnv(mode, root).VITE_PROCSY_URL) ||
+      (mode === "development" &&
+        (process.env.VITE_PROCSY_URL || loadEnv(mode, root).VITE_PROCSY_URL)) ||
         "https://proxy.scolup.com"
     ),
   },
@@ -73,7 +74,11 @@ export default defineConfig(({ mode }) => ({
   },
   optimizeDeps: {
     // The chalet loads on demand. Prebundle its libraries before someone opens the invitation.
-    include: ["three", "three/addons/geometries/RoundedBoxGeometry.js"],
+    include: [
+      "litedirecte",
+      "three",
+      "three/addons/geometries/RoundedBoxGeometry.js",
+    ],
   },
   server: {
     host: true,

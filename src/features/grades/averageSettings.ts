@@ -1,3 +1,8 @@
+import { childView } from "@/features/family/childView"
+import {
+  familyPreferencesChanged,
+  readFamilyPreference,
+} from "@/features/family/preferences"
 import { createStore } from "@/lib/createStore"
 import { getSetting, setSetting } from "@/services/storage"
 import { isAverageMethod, isAverageScale } from "./averages"
@@ -66,7 +71,15 @@ async function hydrate(): Promise<void> {
 void hydrate()
 
 export function useAverageSettings(): AverageSettings {
-  return store.use()
+  const standard = store.use()
+  const childId = childView.use()
+  familyPreferencesChanged.use()
+  if (childId === undefined) return standard
+  const value = readFamilyPreference(childId, "average-method")
+  return {
+    method: isAverageMethod(value) ? value : DEFAULTS.method,
+    scale: DEFAULTS.scale,
+  }
 }
 
 export async function setAverageMethod(method: AverageMethod): Promise<void> {

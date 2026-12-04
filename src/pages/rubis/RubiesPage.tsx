@@ -14,6 +14,7 @@ import { ShopView } from "@/pages/shop/ShopView"
 import { AdventOpenedCount, AdventTab } from "@/pages/advent/AdventTab"
 import { ChaletDialog } from "@/pages/advent/chalet/ChaletDialog"
 import { ADVENT_TAB } from "@/features/advent/calendar"
+import { ld } from "@/services/litedirecte"
 import { IncomeRules } from "./components/IncomeRules"
 import { PromoDrawer } from "./components/PromoDrawer"
 import { QuestList } from "./components/QuestList"
@@ -169,7 +170,9 @@ export function RubiesPage() {
                 </section>
               )}
 
-              <IncomeRules hideGrades={page.hideGrades} />
+              {!ld.auth.isFamilyAccount() && (
+                <IncomeRules hideGrades={page.hideGrades} />
+              )}
             </div>
           </>
         ) : tab === "shop" ? (

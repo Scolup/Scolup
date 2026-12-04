@@ -28,17 +28,25 @@ export function Documents({
   fileType = "FICHIER_CDT",
   year,
   bare = false,
+  onDownload,
 }: {
   documents: DownloadableFile[]
   fileType?: string
   year?: string | number
   bare?: boolean
+  onDownload?: (doc: DownloadableFile) => void
 }) {
-  const [downloadingId, setDownloadingId] = useState<number | null>(null)
-  const [downloadedId, setDownloadedId] = useState<number | null>(null)
+  const [downloadingId, setDownloadingId] = useState<
+    DownloadableFile["id"] | null
+  >(null)
+  const [downloadedId, setDownloadedId] = useState<
+    DownloadableFile["id"] | null
+  >(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [preview, setPreview] = useState<AttachmentPreviewState | null>(null)
-  const [previewingId, setPreviewingId] = useState<number | null>(null)
+  const [previewingId, setPreviewingId] = useState<
+    DownloadableFile["id"] | null
+  >(null)
   const previewRequest = useRef(0)
 
   const fetchBlob = (doc: DownloadableFile) =>
@@ -97,6 +105,7 @@ export function Documents({
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1500)
       setDownloadedId(doc.id)
+      onDownload?.(doc)
       setTimeout(
         () => setDownloadedId((id) => (id === doc.id ? null : id)),
         1800

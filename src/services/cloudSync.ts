@@ -143,13 +143,6 @@ export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(onSyncStatus, getSyncStatus, getSyncStatus)
 }
 
-// Repart pour un premier passage : l'app se remasque jusqu'au prochain
-// résultat (lancement, retour d'onboarding, reconnexion).
-export function beginStartupSync(): void {
-  clearStartupRetry()
-  updateStatus({ startup: "pending", offline: browserOffline() })
-}
-
 let startupRetry: ReturnType<typeof setTimeout> | undefined
 
 function clearStartupRetry(): void {
@@ -203,10 +196,12 @@ function applyToUi(applied: Applied, state: SyncState): void {
   }
 }
 
-async function runOnce(): Promise<void> {
+async function runOnce(): Promise<"family" | void> {
   if (!(await ld.auth.loadSession())) {
     return
   }
+  if (ld.auth.isFamilyAccount()) return "family"
+
   const account = ld.auth.getAccount()
   if (!account) {
     return
@@ -282,6 +277,17 @@ async function runOnce(): Promise<void> {
   await removeNodes(stale).catch(() => {})
 }
 
+function completeWithoutCloud(): void {
+  clearStartupRetry()
+  updateStatus({
+    state: "idle",
+    error: undefined,
+    lastSync: null,
+    startup: "done",
+    offline: browserOffline(),
+  })
+}
+
 let running = false
 let again = false
 
@@ -299,7 +305,10 @@ export async function syncNow(): Promise<void> {
     }
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       again = false
-      await runOnce()
+      if ((await runOnce()) === "family") {
+        completeWithoutCloud()
+        return
+      }
       if (!again) break
     }
     clearStartupRetry()
@@ -332,7 +341,13 @@ export async function syncNow(): Promise<void> {
 
 // Démarre la synchronisation : un passage au lancement, un après chaque
 // écriture locale (anti-rebond), un au retour du réseau.
-export function startCloudSync(): () => void {
+export function startCloudSync(): (() => void) | undefined {
+  if (ld.auth.isFamilyAccount()) {
+    completeWithoutCloud()
+    return
+  }
+  clearStartupRetry()
+  updateStatus({ startup: "pending", offline: browserOffline() })
   let timer: ReturnType<typeof setTimeout> | undefined
   const schedule = (delay: number) => {
     clearTimeout(timer)
@@ -364,6 +379,6 @@ export function startCloudSync(): () => void {
 
 // Au retour au premier plan (déjà espacé de 60 s par useForegroundRefresh).
 export function requestSync(): void {
-  if (isAuthRequired()) return
+  if (ld.auth.isFamilyAccount() || isAuthRequired()) return
   void syncNow()
 }

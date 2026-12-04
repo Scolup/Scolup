@@ -1,3 +1,5 @@
+import { ld } from "@/services/litedirecte"
+import { FamilyPreferences } from "./components/FamilyPreferences"
 import type { ComponentType } from "react"
 import { AnimatePresence, m } from "motion/react"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
@@ -44,6 +46,10 @@ export function SettingsDialog({
 
   const section = SECTIONS.find((entry) => entry.id === active) ?? SECTIONS[0]
   const View = VIEWS[section.id]
+  const familySection =
+    ld.auth.isFamilyAccount() && (active === "grades" || active === "subjects")
+      ? active
+      : undefined
 
   if (isDesktop) {
     return (
@@ -73,7 +79,11 @@ export function SettingsDialog({
                   exit={{ opacity: 0, x: -12 }}
                   transition={{ duration: 0.16, ease: [0.25, 0.1, 0.15, 1] }}
                 >
-                  <View />
+                  {familySection ? (
+                    <FamilyPreferences section={familySection} />
+                  ) : (
+                    <View />
+                  )}
                 </m.div>
               </AnimatePresence>
             </div>
@@ -110,7 +120,11 @@ export function SettingsDialog({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.16, ease: [0.25, 0.1, 0.15, 1] }}
             >
-              <View />
+              {familySection ? (
+                <FamilyPreferences section={familySection} />
+              ) : (
+                <View />
+              )}
             </m.div>
           </AnimatePresence>
         </div>

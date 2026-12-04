@@ -30,7 +30,7 @@ function matchesSearch(message: Message, query: string): boolean {
   ].some((field) => field?.toLowerCase().includes(normalized))
 }
 
-export function useMessagesPage() {
+export function useMessagesPage(childId?: number) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const [input, setInput] = useState(() => searchParams.get("search") ?? "")
@@ -69,9 +69,10 @@ export function useMessagesPage() {
     return () => clearTimeout(timer)
   }, [input, urlSearch, commit])
 
-  const store = useMessages()
+  const store = useMessages(childId)
   const detail = useRestoreSelectedMessage({
     messageParam,
+    childId,
     sessionReady: store.sessionReady,
     folderMessages: store.folderMessages,
   })

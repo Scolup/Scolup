@@ -15,6 +15,7 @@ import {
   Chart03Icon,
   Comment03Icon,
 } from "@hugeicons/core-free-icons"
+import { getSettingSync } from "@/services/storage"
 import { Button } from "@/components/ui/button"
 import { completeOnboarding } from "@/features/onboarding/onboardingStatus"
 
@@ -56,6 +57,7 @@ interface WelcomeProps extends React.ComponentProps<"div"> {
 
 export function Welcome({ className }: WelcomeProps) {
   const navigate = useNavigate()
+  const parent = getSettingSync("userType") === "parent"
   const [opening, setOpening] = useState(false)
 
   const handleOpen = async () => {
@@ -104,7 +106,9 @@ export function Welcome({ className }: WelcomeProps) {
             C&apos;est parti !
           </h1>
           <p className="max-w-[20ch] text-base text-muted-foreground">
-            Ton année scolaire, simplifiée.
+            {parent
+              ? "La vie scolaire de tes enfants, simplifiée."
+              : "Ton année scolaire, simplifiée."}
           </p>
         </m.div>
 
@@ -120,7 +124,11 @@ export function Welcome({ className }: WelcomeProps) {
                   />
                 </ItemMedia>
                 <ItemContent>
-                  <ItemTitle>{feature.label}</ItemTitle>
+                  <ItemTitle>
+                    {parent && feature === FEATURES[0]
+                      ? "Suis la progression de tes enfants au fil de l’année"
+                      : feature.label}
+                  </ItemTitle>
                 </ItemContent>
               </Item>
             ))}

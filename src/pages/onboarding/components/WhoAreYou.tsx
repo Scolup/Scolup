@@ -30,11 +30,6 @@ type UserType = (typeof PROFILES)[number]["value"]
 type Notice = { title: string; message: string }
 
 const NOTICES: Partial<Record<UserType, Notice>> = {
-  parent: {
-    title: "Compte parent",
-    message:
-      "Les comptes parent seront bientôt ajoutés à Scolup. En attendant, vous devrez rester sur EcoleDirecte.",
-  },
   teacher: {
     title: "Compte professeur",
     message: "Les comptes professeur ne sont pas encore disponibles. Désolé 😅",

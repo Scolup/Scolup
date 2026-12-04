@@ -3,6 +3,12 @@ export type QuestPeriod = "once" | "daily" | "weekly"
 
 export type QuestEvent =
   | "app-open"
+  | "family-child"
+  | "family-message"
+  | "family-finance"
+  | "family-document"
+  | "family-invoice"
+  | "family-homework"
   | "setting-changed"
   | "homework-done"
   | "homework-early"

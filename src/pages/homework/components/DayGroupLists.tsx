@@ -23,7 +23,7 @@ function CollapsedDayGroups({
   label: string
   groups: DayGroup[]
   pending: Set<string>
-  onToggle: (assignment: Assignment) => void
+  onToggle?: (assignment: Assignment) => void
   onSelect: (assignment: Assignment) => void
 }) {
   const [open, setOpen] = useState(false)

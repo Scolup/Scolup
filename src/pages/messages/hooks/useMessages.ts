@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { track } from "@/features/quests/service"
 import { ld } from "@/services/litedirecte"
 import { errorMessage } from "@/services/errors"
 
@@ -13,7 +14,7 @@ import {
 } from "../mappers"
 import { type FolderKey, type Message, type MessageEntry } from "../types"
 
-export function useMessages() {
+export function useMessages(childId?: number) {
   const [folderMessages, setFolderMessages] = useState<
     Record<FolderKey, Message[]>
   >({
@@ -41,10 +42,13 @@ export function useMessages() {
       setSessionReady(true)
 
       try {
-        const result = await ld.messages.getMessages({ year: MESSAGE_YEAR })
+        const result = await ld.messages.getMessages({
+          year: MESSAGE_YEAR,
+          childId,
+        })
         if (cancelled) return
         loaded.current = true
-        const lists = toLists(result.messages)
+        const lists = toLists(result?.messages)
         setFolderMessages(lists)
         setError(null)
         setLoading(false)
@@ -61,7 +65,7 @@ export function useMessages() {
     return () => {
       cancelled = true
     }
-  }, [reloadKey, liveMessages])
+  }, [reloadKey, liveMessages, childId])
 
   return {
     folderMessages,
@@ -78,6 +82,7 @@ export function useMessages() {
 
 export function useRestoreSelectedMessage(opts: {
   messageParam: string | null
+  childId?: number
   sessionReady: boolean
   folderMessages: Record<FolderKey, Message[]>
 }) {
@@ -88,83 +93,95 @@ export function useRestoreSelectedMessage(opts: {
   const [contentRefreshing, setContentRefreshing] = useState(false)
   const [contentError, setContentError] = useState<string | null>(null)
 
-  const { messageParam, sessionReady, folderMessages } = opts
+  const { messageParam, sessionReady, folderMessages, childId } = opts
 
-  const openMessage = useCallback(async (targetId: number, base?: Message) => {
-    if (selectedIdRef.current === targetId) return
-    if (suppressedIdRef.current === targetId) suppressedIdRef.current = null
-    selectedIdRef.current = targetId
-    if (base) setSelected(base)
-    setContentError(null)
+  const openMessage = useCallback(
+    async (targetId: number, base?: Message) => {
+      if (selectedIdRef.current === targetId) return
+      if (suppressedIdRef.current === targetId) suppressedIdRef.current = null
+      selectedIdRef.current = targetId
+      if (base) setSelected(base)
+      setContentError(null)
 
-    const hadContent = Boolean(base?.body)
+      const hadContent = Boolean(base?.body)
 
-    setContentLoading(!hadContent)
-    setContentRefreshing(hadContent)
+      setContentLoading(!hadContent)
+      setContentRefreshing(hadContent)
 
-    ld.messages
-      .getMessage(targetId, {
-        year: MESSAGE_YEAR,
-        mode: base?.sent ? "expediteur" : "destinataire",
-      })
-      .then((detail) => {
-        const detailEntry = detail as MessageEntry
-        const detailedAttachments = Array.isArray(detailEntry.files)
-          ? extractAttachments(detailEntry.files as unknown[])
-          : undefined
-        const detailSender = senderOf(detailEntry)
-        const senderPatch = {
-          ...(detailSender ? { senderId: detailSender.id } : {}),
-          ...(detailSender?.type ? { senderType: detailSender.type } : {}),
-        }
-        const wasUnread = base
-          ? !base.sent && Boolean(base.unread)
-          : !detailEntry.read
-        if (wasUnread) {
-          // getMessage already marks the message read server-side; markAsRead
-          // also patches Litedirecte's cached lists so the inbox and badge
-          // don't show it unread again until the next poll.
-          void ld.messages
-            .markAsRead(targetId, { year: MESSAGE_YEAR })
-            .catch(() => {})
-        }
-        const updated: Message = base
-          ? {
-              ...base,
-              ...senderPatch,
-              body: messageBody(detail),
-              unread: !detailEntry.read,
-              ...(detailedAttachments?.length
-                ? { attachments: detailedAttachments, hasAttachment: true }
-                : {}),
-            }
-          : toMessage({
-              id: targetId,
-              subject: detailEntry.subject,
-              contenu: messageBody(detailEntry),
-              date: detailEntry.date,
-              read: detailEntry.read,
-              files: detailEntry.files,
-              fromName: detailEntry.fromName,
-              from: detailEntry.from,
-              to: detailEntry.to,
-            })
-        if (selectedIdRef.current === targetId) setSelected(updated)
-      })
-      .catch((err) => {
-        if (!hadContent && selectedIdRef.current === targetId) {
-          setContentError(
-            errorMessage(err, "Impossible de charger ce message.")
-          )
-        }
-      })
-      .finally(() => {
-        if (selectedIdRef.current === targetId) {
-          setContentLoading(false)
-          setContentRefreshing(false)
-        }
-      })
-  }, [])
+      ld.messages
+        .getMessage(targetId, {
+          year: MESSAGE_YEAR,
+          childId,
+          mode: base?.sent ? "expediteur" : "destinataire",
+        })
+        .then((detail) => {
+          const detailEntry = detail as MessageEntry
+          const detailedAttachments = Array.isArray(detailEntry.files)
+            ? extractAttachments(detailEntry.files as unknown[])
+            : undefined
+          const detailSender = senderOf(detailEntry)
+          const senderPatch = {
+            ...(detailSender ? { senderId: detailSender.id } : {}),
+            ...(detailSender?.type ? { senderType: detailSender.type } : {}),
+          }
+          const wasUnread = base
+            ? !base.sent && Boolean(base.unread)
+            : !detailEntry.read
+          if (
+            wasUnread &&
+            childId === undefined &&
+            selectedIdRef.current === targetId
+          ) {
+            // getMessage already marks the message read server-side; markAsRead
+            // also patches Litedirecte's cached lists so the inbox and badge
+            // don't show it unread again until the next poll.
+            void ld.messages
+              .markAsRead(targetId, { year: MESSAGE_YEAR })
+              .catch(() => {})
+          }
+          const updated: Message = base
+            ? {
+                ...base,
+                ...senderPatch,
+                body: messageBody(detail),
+                unread: !detailEntry.read,
+                ...(detailedAttachments?.length
+                  ? { attachments: detailedAttachments, hasAttachment: true }
+                  : {}),
+              }
+            : toMessage({
+                id: targetId,
+                subject: detailEntry.subject,
+                contenu: messageBody(detailEntry),
+                date: detailEntry.date,
+                read: detailEntry.read,
+                files: detailEntry.files,
+                fromName: detailEntry.fromName,
+                from: detailEntry.from,
+                to: detailEntry.to,
+              })
+          if (selectedIdRef.current === targetId) {
+            setSelected(updated)
+            if (childId === undefined)
+              void track("family-message", String(targetId))
+          }
+        })
+        .catch((err) => {
+          if (!hadContent && selectedIdRef.current === targetId) {
+            setContentError(
+              errorMessage(err, "Impossible de charger ce message.")
+            )
+          }
+        })
+        .finally(() => {
+          if (selectedIdRef.current === targetId) {
+            setContentLoading(false)
+            setContentRefreshing(false)
+          }
+        })
+    },
+    [childId]
+  )
 
   const dismissSelected = useCallback(() => {
     suppressedIdRef.current = selectedIdRef.current

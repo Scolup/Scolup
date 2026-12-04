@@ -1,7 +1,7 @@
 // Chargé à la demande par les deux seuls consommateurs (GradesWidget et
 // AverageCard, via React.lazy) : recharts n'entre pas dans le bundle initial.
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
-import { Area, AreaChart, CartesianGrid, YAxis } from "recharts"
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { memo, useId, useRef, useState } from "react"
 import {
   ChartContainer,
@@ -29,16 +29,22 @@ export const GradesTrendChart = memo(function GradesTrendChart({
   interactive = true,
   scolupPattern = false,
   onFocus,
+  onDayFocus,
   className,
+  label = "Moyenne",
+  daily = false,
 }: {
-  trend: TrendPoint[]
+  trend: (Pick<TrendPoint, "average"> & { time?: number })[]
   domain: [number, number]
   interactive?: boolean
   // Evomoyenne theme: the area is filled with a tiled Scolup logo instead of
   // a flat tint.
   scolupPattern?: boolean
   onFocus?: (average: number | null) => void
+  onDayFocus?: (point: { time: number; average: number } | null) => void
   className?: string
+  label?: string
+  daily?: boolean
 }) {
   const patternId = `scolup-${useId().replace(/:/g, "")}`
   // Dernier cran survolé : le graphe se touche, chaque point traversé
@@ -59,6 +65,7 @@ export const GradesTrendChart = memo(function GradesTrendChart({
     lastActive.current = null
     setIsFocused(false)
     onFocus?.(null)
+    onDayFocus?.(null)
   }
 
   const clearFocus = () => {
@@ -92,12 +99,22 @@ export const GradesTrendChart = memo(function GradesTrendChart({
     // recharts v3 envoie l'index en string ("5") : on le convertit, sinon
     // `trend[index]` rate et le point survolé ne remonte jamais.
     const at = typeof index === "number" ? index : Number.parseInt(index, 10)
-    onFocus?.(Number.isInteger(at) ? (trend[at]?.average ?? null) : null)
+    const point = Number.isInteger(at) ? trend[at] : undefined
+    onFocus?.(point?.average ?? null)
+    onDayFocus?.(
+      point?.time !== undefined && point.average !== null
+        ? { time: point.time, average: point.average }
+        : null
+    )
   }
 
   return (
     <ChartContainer
-      config={trendChartConfig}
+      config={
+        label === "Moyenne"
+          ? trendChartConfig
+          : { average: { ...trendChartConfig.average, label } }
+      }
       className={className ?? "h-[140px] w-full md:h-[220px]"}
     >
       <AreaChart
@@ -114,6 +131,14 @@ export const GradesTrendChart = memo(function GradesTrendChart({
         onTouchEnd={interactive ? clearFocus : undefined}
       >
         <CartesianGrid vertical={false} />
+        {daily && (
+          <XAxis
+            hide
+            type="number"
+            domain={["dataMin", "dataMax"]}
+            dataKey="time"
+          />
+        )}
         <YAxis hide domain={domain} />
         {scolupPattern && (
           <defs>
@@ -141,7 +166,7 @@ export const GradesTrendChart = memo(function GradesTrendChart({
         {interactive && <ChartTooltip cursor={false} content={() => null} />}
         <Area
           dataKey="average"
-          type="monotone"
+          type={daily ? "stepAfter" : "monotone"}
           fill={scolupPattern ? `url(#${patternId})` : "var(--color-average)"}
           fillOpacity={scolupPattern ? 1 : 0.25}
           stroke="var(--color-average)"

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import { useNavigate } from "react-router"
+import { childView } from "@/features/family/childView"
 import { ld } from "@/services/litedirecte"
 import { errorMessage } from "@/services/errors"
 import { triggerHapticLight } from "@/services/haptics"
@@ -17,6 +18,7 @@ export function usePostIts() {
   const [reloadKey, setReloadKey] = useState(0)
   const [viewer, setViewer] = useState<ImageViewerState | null>(null)
   const liveTimeline = useLiveRefresh("commonTimeline")
+  const childId = childView.use()
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), [])
 
@@ -24,14 +26,14 @@ export function usePostIts() {
     if (!(await ld.auth.loadSession())) {
       throw new Error("Aucune session active. Reconnecte-toi.")
     }
-    const result = (await ld.timeline.getCommonTimeline()) as {
+    const result = (await ld.timeline.getCommonTimeline({ childId })) as {
       postits?: unknown
     }
     const raw = Array.isArray(result?.postits) ? result.postits : []
     return (raw as Record<string, unknown>[])
       .map((entry, index) => toPostIt(entry, index))
       .filter((note): note is NonNullable<typeof note> => note !== null)
-  }, [reloadKey, liveTimeline])
+  }, [reloadKey, liveTimeline, childId])
 
   const goBack = useCallback(() => {
     navigate("/")

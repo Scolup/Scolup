@@ -13,21 +13,21 @@ const RETRY_DELAY_MS = 300
 // renouvellement de session : seuls les codes API inattendus passent ici.
 async function withRetries<T>(
   task: () => Promise<T>,
-  maxAttempts: number
+  maxAttempts: number,
+  entryLogin: boolean
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await task()
     } catch (error) {
       if (isForbiddenApiError(error)) {
-        reportUnexpectedApiError(error)
+        if (entryLogin && error.statusCode === 403) {
+          reportUnexpectedApiError(error)
+        }
         throw error
       }
       if (!isUnexpectedApiError(error)) throw error
-      if (attempt === maxAttempts) {
-        reportUnexpectedApiError(error)
-        throw error
-      }
+      if (attempt === maxAttempts) throw error
       await new Promise((resolve) =>
         setTimeout(resolve, RETRY_DELAY_MS * attempt)
       )
@@ -41,10 +41,13 @@ const RETRIABLE_PREFIXES = ["get", "load", "check", "download", "correlate"]
 const SYNC_METHODS = new Set([
   "getAccount",
   "getAccounts",
+  "isFamilyAccount",
+  "getChildren",
+  "getActiveChild",
   "getLastTokenRefresh",
 ])
 
-function guard<T extends object>(namespace: T): T {
+function guard<T extends object>(namespace: T, isAuth: boolean): T {
   return new Proxy(namespace, {
     get(target, prop) {
       const value = Reflect.get(target, prop)
@@ -62,7 +65,11 @@ function guard<T extends object>(namespace: T): T {
         ? MAX_ATTEMPTS
         : 1
       return (...args: unknown[]) =>
-        withRetries(() => Promise.resolve(method.apply(target, args)), attempts)
+        withRetries(
+          () => Promise.resolve(method.apply(target, args)),
+          attempts,
+          isAuth && prop === "login"
+        )
     },
   })
 }
@@ -75,11 +82,6 @@ const client = new Litedirecte({
   proxyUrl: import.meta.env.VITE_PROCSY_URL,
   maxRetries: 2,
   onError(error: unknown) {
-    // A non-JSON 403 is a parse error in the SDK, which would otherwise retry it.
-    if (isForbiddenApiError(error)) {
-      reportUnexpectedApiError(error)
-      throw error
-    }
     // 526 vient du renouvellement interne et est avalé par le SDK : on le
     // remonte à la feuille de reconnexion au lieu de le masquer derrière 520.
     if (error instanceof EdAuthError && error.code === "526") {
@@ -99,11 +101,12 @@ for (const key of [
   "attendance",
   "cloud",
   "documents",
+  "finances",
   "qcms",
   "settings",
   "downloads",
 ] as const) {
-  holder[key] = guard(holder[key] as object)
+  holder[key] = guard(holder[key] as object, key === "auth")
 }
 
 export const ld = client

@@ -12,11 +12,7 @@ import {
   useForegroundRefresh,
 } from "@/hooks/useForegroundRefresh"
 import { renewTokenExpiredStore } from "@/services/apiErrorStore"
-import {
-  beginStartupSync,
-  startCloudSync,
-  useSyncStatus,
-} from "@/services/cloudSync"
+import { startCloudSync, useSyncStatus } from "@/services/cloudSync"
 import { useSplashTask } from "@/services/splash"
 import { subscribeQuestToast } from "@/features/quests/service"
 import { toastText } from "@/features/quests/toast"
@@ -25,10 +21,19 @@ import { cn } from "@/lib/utils"
 import { useMessagesBadge } from "@/pages/messages/hooks/useMessagesBadge"
 import { syncAppBadge } from "@/services/appBadge"
 import { triggerHapticLight } from "@/services/haptics"
+import { childView } from "@/features/family/childView"
+import { reloadRubies } from "@/features/shop/rubies"
+import { refreshQuests, track } from "@/features/quests/service"
+import { ChildSelector } from "@/components/ChildSelector"
+import { useFamilySpace } from "./useFamilySpace"
 import { HomeRoute } from "./HomeRoute"
 import {
   Absences,
   Agenda,
+  ChildProgressPage,
+  FamilyDocumentsPage,
+  FamilyInfoPage,
+  FinancesPage,
   Grades,
   Homework,
   Messages,
@@ -36,7 +41,7 @@ import {
   PostIts,
   RubiesPage,
 } from "./lazyPages"
-import { pathForTab, tabForPath } from "./tabs"
+import { CHILD_TABS, FAMILY_TABS, TABS, pathForTab, tabForPath } from "./tabs"
 import { TabBar } from "./TabBar"
 import { useScrollMemory } from "./useScrollMemory"
 import { useTabBarShortcut } from "./useTabBarShortcut"
@@ -46,7 +51,16 @@ import { useTabBarShortcut } from "./useTabBarShortcut"
 // retrouve l'écran tel qu'on l'a laissé (état, données, défilement), sans
 // rechargement, et ses effets (rafraîchissements) sont suspendus tant qu'il
 // est masqué.
-const TAB_KEYS = ["", "messages", "agenda", "homework", "grades"]
+const TAB_KEYS = [
+  "",
+  "finances",
+  "messages",
+  "documents",
+  "agenda",
+  "homework",
+  "grades",
+  "attendance",
+]
 const PAGE_SHIFT_PX = 12
 
 const SETTINGS_PATH = /^\/settings(?:\/([^/]+))?\/?$/
@@ -88,7 +102,8 @@ export function MainLayout({
 }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const unreadMessages = useMessagesBadge()
+  const viewedChild = childView.use()
+  const unreadMessages = useMessagesBadge(viewedChild)
   const tabBarHidden = useTabBarShortcut()
   const scrollRef = useScrollMemory(pathname)
   // Entrée de page : on arrive de la droite en avançant, de la gauche en
@@ -115,18 +130,49 @@ export function MainLayout({
     })
   }
   const settingsMatch = SETTINGS_PATH.exec(pathname)
+  const { loadingAccount, family, childId, selector } = useFamilySpace()
+  const childSpace = family && viewedChild !== undefined
+  const tabs = family ? (childSpace ? CHILD_TABS : FAMILY_TABS) : TABS
+  const activeTab = tabForPath(pathname, tabs)
+  const studentPage = (screen: React.ReactNode) => {
+    if (!family) return screen
+    if (!childSpace || childId === undefined) return <Navigate to="/" replace />
+    return (
+      <div key={childId} className="contents">
+        {screen}
+      </div>
+    )
+  }
+  async function enterChildSpace(id: number) {
+    if (!(await selector.onSelect(id))) return false
+    childView.set(id)
+    void track("family-child", String(id))
+    navigate("/")
+    return true
+  }
+
+  function enterFamilySpace() {
+    childView.set(undefined)
+    navigate("/")
+  }
   const visitedKeys = new Set(page.visited)
   const tabElements: Record<string, React.ReactNode> = {
     "": (
       <HomeRoute
         settings={settingsMatch !== null}
         sectionId={settingsMatch?.[1]}
+        key={viewedChild ?? "home"}
+        family={family && !childSpace}
+        viewingChild={childSpace}
       />
     ),
-    messages: <Messages />,
-    agenda: <Agenda />,
-    homework: <Homework />,
-    grades: <Grades />,
+    messages: <Messages key={viewedChild ?? "mailbox"} childId={viewedChild} />,
+    finances: family ? <FinancesPage /> : <Navigate to="/" replace />,
+    documents: family ? <FamilyDocumentsPage /> : <Navigate to="/" replace />,
+    agenda: studentPage(<Agenda />),
+    homework: studentPage(<Homework />),
+    grades: studentPage(<Grades />),
+    attendance: studentPage(<Absences />),
   }
   const [questToast, setQuestToast] = useState<string | null>(null)
   // Each quest reward bumps this tick: the active deco theme celebrates it.
@@ -138,7 +184,10 @@ export function MainLayout({
   // La feuille de reconnexion est sous le splash : ne pas le maintenir quand
   // Litedirecte attend de nouveaux identifiants.
   const renewExpired = renewTokenExpiredStore.use()
-  useSplashTask(syncStatus.startup === "pending" && !renewExpired)
+  useSplashTask(
+    (loadingAccount || (!family && syncStatus.startup === "pending")) &&
+      !renewExpired
+  )
 
   useEffect(() => {
     return subscribeQuestToast((toast) => {
@@ -167,9 +216,12 @@ export function MainLayout({
 
   // Les pages peuvent s'afficher dès le premier résultat de synchronisation.
   useEffect(() => {
-    beginStartupSync()
-    return startCloudSync()
-  }, [])
+    if (!loadingAccount) {
+      void reloadRubies()
+      refreshQuests()
+      return startCloudSync()
+    }
+  }, [loadingAccount, family])
 
   useEffect(() => {
     syncAppBadge(unreadMessages)
@@ -194,10 +246,10 @@ export function MainLayout({
       {...props}
     >
       <BottomNavigation
-        value={tabForPath(pathname)}
+        value={activeTab}
         onValueChange={(details) => {
           triggerHapticLight()
-          navigate(pathForTab(details.value))
+          navigate(pathForTab(details.value, tabs))
         }}
       >
         <OfflineBanner />
@@ -215,34 +267,59 @@ export function MainLayout({
           ref={scrollRef}
           className="flex-1 overflow-y-auto pb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))]"
         >
-          {TAB_KEYS.filter((key) => visitedKeys.has(key)).map((key) => (
-            <Activity key={key} mode={key === page.key ? "visible" : "hidden"}>
-              {/* Réaffiché, l'onglet rejoue son entrée : l'animation CSS
+          {!loadingAccount &&
+            TAB_KEYS.filter(
+              (key) =>
+                visitedKeys.has(key) &&
+                (key === page.key ||
+                  tabs.some(
+                    (tab) => (tab.path === "/" ? "" : tab.value) === key
+                  ))
+            ).map((key) => (
+              <Activity
+                key={key}
+                mode={key === page.key ? "visible" : "hidden"}
+              >
+                {/* Réaffiché, l'onglet rejoue son entrée : l'animation CSS
                   redémarre quand le wrapper repasse de display: none à
                   affiché. */}
-              <div
-                className={page.animate ? "page-enter" : "contents"}
-                style={{ "--page-dx": `${page.shift}px` } as CSSProperties}
-              >
-                <Suspense fallback={<TabFallback />}>
-                  {tabElements[key]}
-                </Suspense>
-              </div>
-            </Activity>
-          ))}
-          {!isTabKey(page.key) && (
+                <div
+                  className={page.animate ? "page-enter" : "contents"}
+                  style={{ "--page-dx": `${page.shift}px` } as CSSProperties}
+                >
+                  <Suspense fallback={<TabFallback />}>
+                    {tabElements[key]}
+                  </Suspense>
+                </div>
+              </Activity>
+            ))}
+          {!loadingAccount && !isTabKey(page.key) && (
             <Suspense fallback={<TabFallback />}>
               <Routes>
                 <Route
                   path="shop"
                   element={<Navigate to="/rubis?tab=boutique" replace />}
                 />
-                <Route path="rubis" element={<RubiesPage />} />
+                <Route
+                  path="rubis"
+                  element={
+                    viewedChild === undefined ? (
+                      <RubiesPage />
+                    ) : (
+                      <ChildProgressPage />
+                    )
+                  }
+                />
                 <Route
                   path="absences"
                   element={<Navigate to="/attendance" replace />}
                 />
-                <Route path="attendance" element={<Absences />} />
+                <Route
+                  path="vos-informations"
+                  element={
+                    family ? <FamilyInfoPage /> : <Navigate to="/" replace />
+                  }
+                />
                 <Route path="post-its" element={<PostIts />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
@@ -251,9 +328,20 @@ export function MainLayout({
         </div>
 
         <TabBar
+          switcher={
+            family && !loadingAccount ? (
+              <ChildSelector
+                {...selector}
+                inChildSpace={childSpace}
+                onFamily={enterFamilySpace}
+                onSelect={enterChildSpace}
+              />
+            ) : undefined
+          }
+          tabs={tabs}
           hidden={tabBarHidden}
           unread={unreadMessages}
-          active={tabForPath(pathname)}
+          active={activeTab}
           onRetap={handleRetap}
           glass={iphoneWebApp}
         />

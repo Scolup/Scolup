@@ -1,8 +1,12 @@
 import { seedColor, isSubjectColor } from "./colors"
-import { findSubject, defaultSubjectCoef } from "./names"
+import { childView } from "@/features/family/childView"
+import { readFamilyPreference } from "@/features/family/preferences"
+import { findSubject, defaultSubjectCoef, subjectId } from "./names"
 import { useSubjects, currentSubjects } from "./store"
 
 export function resolveSubjectColor(code?: string, name?: string): string {
+  if (childView.get() !== undefined)
+    return seedColor(name?.trim() || code?.trim() || "?")
   const list = currentSubjects()
   const found = findSubject(list, code, name)
   if (found) {
@@ -14,6 +18,15 @@ export function resolveSubjectColor(code?: string, name?: string): string {
 }
 
 export function resolveSubjectName(code?: string, name?: string): string {
+  const childId = childView.get()
+  if (childId !== undefined) {
+    return (
+      readFamilyPreference(childId, `subject:${subjectId(code, name)}`) ||
+      name?.trim() ||
+      code?.trim() ||
+      "Sans matière"
+    )
+  }
   const list = currentSubjects()
   const found = findSubject(list, code, name)
   if (found?.customName?.trim()) return found.customName.trim()
@@ -23,6 +36,7 @@ export function resolveSubjectName(code?: string, name?: string): string {
 }
 
 export function resolveSubjectCoef(code?: string, name?: string): number {
+  if (childView.get() !== undefined) return defaultSubjectCoef(name ?? "")
   const found = findSubject(currentSubjects(), code, name)
   const coef = found?.coef
   if (typeof coef === "number" && Number.isFinite(coef) && coef > 0) {

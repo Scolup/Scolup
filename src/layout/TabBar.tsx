@@ -1,13 +1,13 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { m } from "motion/react"
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import {
   BottomNavigationItem,
   BottomNavigationItemIcon,
   BottomNavigationItemLabel,
   BottomNavigationList,
 } from "@/components/ui/shark/bottom-navigation"
-import { TABS } from "./tabs"
+import type { TABS } from "./tabs"
 import "./tabBar.css"
 
 const ICON_SPRING = { type: "spring", stiffness: 500, damping: 18 } as const
@@ -34,12 +34,16 @@ export function TabBar({
   active,
   onRetap,
   glass,
+  tabs,
+  switcher,
 }: {
   hidden: boolean
   unread: number | null
   active: string
   onRetap: () => void
   glass: boolean
+  tabs: typeof TABS
+  switcher?: ReactNode
 }) {
   if (hidden) return null
 
@@ -51,13 +55,16 @@ export function TabBar({
           className="tabbar-indicator"
           style={
             {
-              "--tab-count": TABS.length,
-              "--active-tab": TABS.findIndex((tab) => tab.value === active),
+              "--tab-count": tabs.length + Number(!!switcher),
+              "--active-tab":
+                tabs.findIndex((tab) => tab.value === active) +
+                Number(!!switcher),
             } as CSSProperties
           }
         />
       )}
-      {TABS.map((tab) => {
+      {switcher}
+      {tabs.map((tab) => {
         const isActive = tab.value === active
         // Seul l'onglet Messages affiche un badge de messages non lus.
         const isMessages = tab.value === "messages"

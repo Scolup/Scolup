@@ -1,3 +1,4 @@
+import { getSettingSync } from "@/services/storage"
 import { Link } from "react-router"
 import { m, AnimatePresence } from "motion/react"
 import { cn } from "@/lib/utils"
@@ -28,7 +29,9 @@ function Header({ isTwoFactor }: { isTwoFactor: boolean }) {
       <h1 className="text-xl font-bold">
         {isTwoFactor
           ? "Vérification de sécurité"
-          : "Connecte-toi à ton compte EcoleDirecte."}
+          : getSettingSync("userType") === "parent"
+            ? "Connecte-toi à ton compte famille ÉcoleDirecte."
+            : "Connecte-toi à ton compte EcoleDirecte."}
       </h1>
 
       <FieldDescription>
@@ -72,7 +75,9 @@ function LegalNotice() {
         Politique de confidentialité
       </Link>
       .<br />{" "}
-      <em>Si tu as moins de 15 ans, demande à tes parents ou tuteurs.</em>
+      {getSettingSync("userType") !== "parent" && (
+        <em>Si tu as moins de 15 ans, demande à tes parents ou tuteurs.</em>
+      )}
     </m.p>
   )
 }

@@ -10,10 +10,12 @@ import { MessagePanel } from "./components/MessagePanel"
 import { ComposeDrawer } from "./components/ComposeDrawer"
 import { AppToast } from "@/components/AppToast"
 
-export function Messages() {
-  const page = useMessagesPage()
+export function Messages({ childId }: { childId?: number }) {
+  const page = useMessagesPage(childId)
   const compose = useCompose(page.retry)
-  const contactsState = useContacts(compose.open || !!page.selected)
+  const contactsState = useContacts(
+    childId === undefined && (compose.open || !!page.selected)
+  )
   const actionError = compose.error ?? page.actionError
   const dismissActionError = () => {
     compose.clearError()
@@ -46,7 +48,7 @@ export function Messages() {
         onPageChange={page.setPage}
       />
       <AnimatePresence>
-        {!compose.open && !page.selected && (
+        {childId === undefined && !compose.open && !page.selected && (
           <m.div
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -78,10 +80,12 @@ export function Messages() {
         onRetry={page.retrySelected}
         onClose={page.closeMessage}
         onMarkUnread={
-          page.selected ? () => page.markUnread(page.selected!) : undefined
+          childId === undefined && page.selected
+            ? () => page.markUnread(page.selected!)
+            : undefined
         }
         onReply={
-          page.selected
+          childId === undefined && page.selected
             ? () => compose.openReply(page.selected!, contactsState.contacts)
             : undefined
         }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useLocation } from "react-router"
+import { ld } from "@/services/litedirecte"
 import { getSetting, setSetting } from "@/services/storage"
 
 const ONBOARDING_STEPS = ["who", "login", "sync", "theme", "welcome"] as const
@@ -12,8 +13,10 @@ const SETUP_STEP_COUNT = 3
 async function hasThemeSettings(): Promise<boolean> {
   // L'écran de transition laisse le temps à la synchronisation de rapatrier
   // les réglages du compte, y compris depuis un autre appareil.
-  const { syncNow } = await import("@/services/cloudSync")
-  await syncNow()
+  if (!ld.auth.isFamilyAccount()) {
+    const { syncNow } = await import("@/services/cloudSync")
+    await syncNow()
+  }
   const [accent, deco] = await Promise.all([
     getSetting("accent-color"),
     getSetting("deco-theme"),
@@ -72,8 +75,9 @@ export function useOnboardingNavigation() {
 
   const nextStep = useCallback(async () => {
     // Une couleur ou un thème déjà enregistré rend l'étape inutile.
-    if (currentStepIndex === 2 && (await hasThemeSettings())) {
-      goToStep("welcome")
+    const familyLogin = currentStepIndex === 1 && ld.auth.isFamilyAccount()
+    if (familyLogin || currentStepIndex === 2) {
+      goToStep((await hasThemeSettings()) ? "welcome" : "theme")
       return
     }
     const nextIdx = Math.min(currentStepIndex + 1, ONBOARDING_STEPS.length - 1)

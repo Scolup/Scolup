@@ -13,11 +13,13 @@ export interface DisciplineSubject extends SubjectInput {
 }
 
 // Les matières de l'élève d'après la page des notes d'EcoleDirecte.
-export async function fetchDisciplineSubjects(): Promise<DisciplineSubject[]> {
+export async function fetchDisciplineSubjects(
+  childId?: number
+): Promise<DisciplineSubject[]> {
   if (!(await ld.auth.loadSession())) {
     throw new Error("Aucune session active. Reconnecte-toi.")
   }
-  return disciplineSubjects(await ld.grades.getGrades())
+  return disciplineSubjects(await ld.grades.getGrades({ childId }))
 }
 
 function disciplineSubjects(payload: unknown): DisciplineSubject[] {

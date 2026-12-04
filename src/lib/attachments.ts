@@ -16,7 +16,7 @@ interface AttachmentKind {
 }
 
 export interface DownloadableFile {
-  id: number
+  id: number | string
   name: string
   type: string
   size?: number

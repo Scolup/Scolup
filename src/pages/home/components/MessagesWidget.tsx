@@ -1,3 +1,4 @@
+import { childView } from "@/features/family/childView"
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import { formatDistanceToNowStrict } from "date-fns"
@@ -16,25 +17,26 @@ import { useSplashTask } from "@/services/splash"
 
 const NO_MESSAGES: Message[] = []
 
-export function MessagesWidget() {
+export function MessagesWidget({ recent = false }: { recent?: boolean }) {
   const navigate = useNavigate()
   const [reloadKey, setReloadKey] = useState(0)
   const liveMessages = useLiveRefresh("messages")
-  const { data, error, loading } = useAsync(fetchInbox, [
-    liveMessages,
-    reloadKey,
-  ])
+  const childId = childView.use()
+  const { data, error, loading } = useAsync(
+    () => fetchInbox(childId),
+    [childId, liveMessages, reloadKey]
+  )
 
   const unread = useMemo(
     () =>
       (data ?? NO_MESSAGES)
-        .filter((message) => message.unread)
+        .filter((message) => recent || message.unread)
         .sort((a, b) => (b.time?.getTime() ?? 0) - (a.time?.getTime() ?? 0))
         .slice(0, 3),
-    [data]
+    [data, recent]
   )
 
-  useSplashTask(loading)
+  useSplashTask(loading && !recent)
   const showSkeleton = useDelayedLoading(loading)
 
   if (error)
@@ -54,14 +56,18 @@ export function MessagesWidget() {
     return (
       <WidgetEmpty
         icon={MailOpen01Icon}
-        title="Tout est lu"
-        hint="Tu n'as aucun message non lu."
+        title={recent ? "Aucun message récent" : "Tout est lu"}
+        hint={
+          recent
+            ? "Les nouveaux messages apparaîtront ici."
+            : "Tu n’as aucun message non lu."
+        }
       />
     )
 
   return (
     <section
-      aria-label="Messages non lus"
+      aria-label={recent ? "Derniers messages" : "Messages non lus"}
       className="flex content-in flex-col gap-1.5 rounded-3xl border border-border/70 bg-card p-4"
     >
       <button
@@ -76,7 +82,7 @@ export function MessagesWidget() {
           Messages
         </span>
         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-          {`${unread.length} non lu${unread.length > 1 ? "s" : ""}`}
+          {!recent && `${unread.length} non lu${unread.length > 1 ? "s" : ""}`}
           <HugeiconsIcon
             icon={ArrowRight01Icon}
             className="size-4"
@@ -110,10 +116,12 @@ export function MessagesWidget() {
                 ` · ${formatDistanceToNowStrict(message.time, { addSuffix: true, locale: fr })}`}
             </span>
           </span>
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full bg-unread"
-          />
+          {message.unread && (
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-unread"
+            />
+          )}
         </button>
       ))}
     </section>

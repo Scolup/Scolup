@@ -21,7 +21,7 @@ export async function fetchAttendance(): Promise<AttendancePayload> {
       suiviComportement?: unknown
       parametrage?: unknown
     }
-    return parseAttendance(result)
+    return parseAttendance(result ?? {})
   } catch (err) {
     // Un compte sans aucune absence reçoit une erreur d'EcoleDirecte : ce n'est
     // pas un vrai échec, on affiche simplement une liste vide.

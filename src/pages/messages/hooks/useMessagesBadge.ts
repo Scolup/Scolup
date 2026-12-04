@@ -15,7 +15,7 @@ import {
 const MAX_ATTEMPTS = 3
 const RETRY_DELAY_MS = 4000
 
-export function useMessagesBadge(): number | null {
+export function useMessagesBadge(childId?: number): number | null {
   const count = useUnreadMessagesCount()
   const liveMessages = useLiveRefresh("messages")
 
@@ -24,7 +24,7 @@ export function useMessagesBadge(): number | null {
     // The first run only seeds the count, so it never fights a value the
     // messages page already published. Later runs are live refreshes and do
     // overwrite it.
-    const seed = liveMessages === 0
+    const seed = liveMessages === 0 && !ld.auth.isFamilyAccount()
     ;(async () => {
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         if (attempt > 0) {
@@ -33,15 +33,20 @@ export function useMessagesBadge(): number | null {
         if (cancelled) return
         try {
           if (!(await ld.auth.loadSession())) continue
-          const result = await ld.messages.getMessages({ year: MESSAGE_YEAR })
+          const result = await ld.messages.getMessages({
+            year: MESSAGE_YEAR,
+            childId,
+          })
           if (cancelled) return
-          const messages = result.messages as
+          const messages = result?.messages as
             | { received?: MessageEntry[] }
             | undefined
           const next = countUnreadMessages(
-            (messages?.received ?? []).map(toMessage)
+            (Array.isArray(messages?.received) ? messages.received : []).map(
+              toMessage
+            )
           )
-          if (seed) seedUnreadMessagesCount(next)
+          if (seed && !ld.auth.isFamilyAccount()) seedUnreadMessagesCount(next)
           else setUnreadMessagesCount(next)
           return
         } catch (err) {
@@ -52,7 +57,7 @@ export function useMessagesBadge(): number | null {
     return () => {
       cancelled = true
     }
-  }, [liveMessages])
+  }, [liveMessages, childId])
 
   return count
 }

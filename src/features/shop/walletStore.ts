@@ -9,6 +9,8 @@ import {
   type Wallet,
 } from "./wallet"
 
+import { familyStorageKey } from "@/features/family/storageKeys"
+
 const LEGACY_KEYS = ["rubies", "pending", "owned", "weekly", "xp"]
 
 // Tant qu'aucun portefeuille n'a été écrit, on le reconstruit depuis l'ancien
@@ -16,8 +18,9 @@ const LEGACY_KEYS = ["rubies", "pending", "owned", "weekly", "xp"]
 export async function readWallet(
   get: (key: string) => Promise<unknown>
 ): Promise<Wallet> {
-  const raw = await get(WALLET_KEY)
-  if (raw !== undefined) return parseWallet(raw)
+  const walletKey = familyStorageKey(WALLET_KEY)
+  const raw = await get(walletKey)
+  if (raw !== undefined || walletKey !== WALLET_KEY) return parseWallet(raw)
   const [rubies, pending, owned] = await Promise.all([
     get("rubies"),
     get("pending"),
@@ -36,6 +39,8 @@ export async function writeWallet(
   store: WritableStore,
   wallet: Wallet
 ): Promise<void> {
-  await store.put(wallet, WALLET_KEY)
+  const walletKey = familyStorageKey(WALLET_KEY)
+  await store.put(wallet, walletKey)
+  if (walletKey !== WALLET_KEY) return
   await Promise.all(LEGACY_KEYS.map((key) => store.delete(key)))
 }

@@ -13,7 +13,7 @@ export function DayGroupSection({
 }: {
   group: DayGroup
   pending: Set<string>
-  onToggle: (assignment: Assignment) => void
+  onToggle?: (assignment: Assignment) => void
   onSelect: (assignment: Assignment) => void
   // Rang du premier devoir de ce groupe dans la liste entière (pour le
   // décalage d'entrée), ou undefined pour ne pas animer.
@@ -49,6 +49,6 @@ export function DayGroupSection({
 
 export interface DayGroupProps {
   pending: Set<string>
-  onToggle: (assignment: Assignment) => void
+  onToggle?: (assignment: Assignment) => void
   onSelect: (assignment: Assignment) => void
 }

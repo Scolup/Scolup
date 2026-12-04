@@ -15,8 +15,10 @@ export interface SyncListing {
 
 // `force` est indispensable : getCloud est mis en cache 60 s par le SDK et les
 // envois ne l'invalident pas, on lirait sinon l'état d'avant notre propre écriture.
-export async function listSyncFolder(): Promise<SyncListing | null> {
-  const tree = await ld.cloud.getCloud({ force: true })
+export async function listSyncFolder(
+  childId?: number
+): Promise<SyncListing | null> {
+  const tree = await ld.cloud.getCloud({ force: true, childId })
   const root = tree[0]
   if (!root || root.type !== "folder") {
     console.warn("[sync] no root folder")
@@ -58,9 +60,13 @@ async function tryDownload(
   return blob.text()
 }
 
-export async function readText(node: CloudFileNode): Promise<string> {
+export async function readText(
+  node: CloudFileNode,
+  childRead = false
+): Promise<string> {
   // Le type de fichier pour les fichiers cloud n'est pas documenté.
   // On essaie plusieurs valeurs connues.
+  if (childRead) return tryDownload(node, "CLOUD")
   const types = ["CLOUD", "FICHIER_CLOUD", "TEXT", "FICHIER_CDT", ""]
   let lastError: Error | null = null
   for (const type of types) {

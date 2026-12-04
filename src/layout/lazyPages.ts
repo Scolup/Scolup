@@ -3,6 +3,7 @@ import { lazyPage } from "@/lib/lazyPage"
 // Un écran n'est téléchargé qu'au moment où on l'ouvre. Pour qu'il s'affiche
 // vite, MainLayout précharge tous ces écrans une seconde après le démarrage.
 export const pageLoaders = {
+  family: () => import("@/pages/family/FamilyPages"),
   messages: () => import("@/pages/messages/Messages"),
   agenda: () => import("@/pages/agenda/Agenda"),
   homework: () => import("@/pages/homework/Homework"),
@@ -12,6 +13,17 @@ export const pageLoaders = {
   settings: () => import("@/pages/settings/SettingsDialog"),
   rubis: () => import("@/pages/rubis/RubiesPage"),
 }
+
+export const FamilyDocumentsPage = lazyPage(
+  pageLoaders.family,
+  "FamilyDocumentsPage"
+)
+export const FinancesPage = lazyPage(pageLoaders.family, "FinancesPage")
+export const ChildProgressPage = lazyPage(
+  pageLoaders.family,
+  "ChildProgressPage"
+)
+export const FamilyInfoPage = lazyPage(pageLoaders.family, "FamilyInfoPage")
 
 export const Messages = lazyPage(pageLoaders.messages, "Messages")
 export const Agenda = lazyPage(pageLoaders.agenda, "Agenda")

@@ -11,7 +11,7 @@ import { useAttendance } from "./hooks/useAttendance"
 import { AbsencesContent } from "./components/AbsencesContent"
 import { AbsencesSkeleton } from "./components/AbsencesSkeleton"
 
-export function Absences() {
+export function Absences({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const {
     events,
@@ -35,18 +35,24 @@ export function Absences() {
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.18, ease: [0.25, 0.1, 0.15, 1] }}
-      className="fixed inset-0 z-30 flex flex-col bg-background"
+      className={
+        embedded
+          ? "flex flex-col"
+          : "fixed inset-0 z-30 flex flex-col bg-background"
+      }
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-border p-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Retour"
-          className="size-11 shrink-0"
-          onClick={goBack}
-        >
-          <HugeiconsIcon icon={ArrowLeftIcon} className="size-5" />
-        </Button>
+        {!embedded && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Retour"
+            className="size-11 shrink-0"
+            onClick={goBack}
+          >
+            <HugeiconsIcon icon={ArrowLeftIcon} className="size-5" />
+          </Button>
+        )}
         <h1 className="truncate text-base font-semibold text-foreground">
           Assiduité
         </h1>

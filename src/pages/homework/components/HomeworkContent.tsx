@@ -106,8 +106,8 @@ export function HomeworkContent({
 }: {
   assignment: Assignment
   pending: boolean
-  onToggle: (assignment: Assignment) => void
-  comment: CommentComposer
+  onToggle?: (assignment: Assignment) => void
+  comment?: CommentComposer
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -170,21 +170,25 @@ export function HomeworkContent({
                 ))}
               </ul>
             )}
-            <CommentForm assignment={assignment} comment={comment} />
+            {comment && (
+              <CommentForm assignment={assignment} comment={comment} />
+            )}
           </>
         }
       />
 
-      <Button
-        type="button"
-        variant={assignment.done ? "outline" : "default"}
-        disabled={pending}
-        onClick={() => onToggle(assignment)}
-        className="mt-1 min-h-11 w-full"
-      >
-        <HugeiconsIcon icon={Tick02Icon} aria-hidden="true" />
-        {assignment.done ? "Marquer à faire" : "Marquer comme fait"}
-      </Button>
+      {onToggle && (
+        <Button
+          type="button"
+          variant={assignment.done ? "outline" : "default"}
+          disabled={pending}
+          onClick={() => onToggle(assignment)}
+          className="mt-1 min-h-11 w-full"
+        >
+          <HugeiconsIcon icon={Tick02Icon} aria-hidden="true" />
+          {assignment.done ? "Marquer à faire" : "Marquer comme fait"}
+        </Button>
+      )}
     </div>
   )
 }

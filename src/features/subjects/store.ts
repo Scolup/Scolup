@@ -1,3 +1,4 @@
+import { familyPreferencesChanged } from "@/features/family/preferences"
 import { createStore } from "@/lib/createStore"
 import { getDB, type SubjectRecord } from "@/services/storage"
 import { markDirty } from "@/services/syncSignal"
@@ -60,6 +61,7 @@ async function hydrate(): Promise<void> {
 void hydrate()
 
 export function useSubjects(): SubjectRecord[] | null {
+  familyPreferencesChanged.use()
   return store.use()
 }
 

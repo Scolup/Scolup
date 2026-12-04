@@ -8,11 +8,16 @@ import { useNextQuests } from "../hooks/useNextQuests"
 import { getSyncStatus, onSyncStatus } from "@/services/cloudSync"
 
 // Home-screen card for the quests: the next goals, nothing else.
-export function NextQuestsCard() {
+export function NextQuestsCard({
+  childQuests,
+}: {
+  childQuests?: ReturnType<typeof useNextQuests>
+}) {
   const navigate = useNavigate()
   const [offline, setOffline] = useState(() => getSyncStatus().offline)
   useEffect(() => onSyncStatus(() => setOffline(getSyncStatus().offline)), [])
-  const quests = useNextQuests()
+  const ownQuests = useNextQuests()
+  const quests = childQuests ?? ownQuests
 
   if (offline) return null
 
