@@ -52,14 +52,18 @@ export function PostIts() {
             description="Tu n'as aucune annonce de ton établissement pour le moment."
           />
         ) : (
-          <div className="mx-auto w-full max-w-7xl columns-2 gap-3 px-4 py-4 sm:columns-3 lg:columns-4 2xl:columns-5">
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-start justify-center gap-3 px-4 py-4">
             {page.notes.map((note, index) => (
-              <PostItCard
+              <div
                 key={note.key}
-                note={note}
-                enterIndex={animateCards ? index : undefined}
-                onImageClick={page.openImage}
-              />
+                className="w-full min-w-0 sm:w-[calc(50%_-_0.375rem)] lg:w-[calc(33.333%_-_0.5rem)] 2xl:w-[calc(25%_-_0.5625rem)]"
+              >
+                <PostItCard
+                  note={note}
+                  enterIndex={animateCards ? index : undefined}
+                  onImageClick={page.openImage}
+                />
+              </div>
             ))}
           </div>
         )}
