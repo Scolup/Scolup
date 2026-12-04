@@ -46,7 +46,9 @@ export const teaseLine = (previous: string) => pickDifferent(TEASE, previous)
 export const adventErrorLine = (previous: string) =>
   pickDifferent(ERROR, previous)
 
-// A missed door: José names the price before opening.
+// A missed door: José names the price before opening, or offers it.
 export function lateLine(fee: number): string {
+  if (fee === 0)
+    return "Cette case est restée fermée… mais pour toi, je l’ouvre gratuitement."
   return `Cette case est restée fermée. Je veux bien l’ouvrir… contre <strong>${fee} rubis</strong>.`
 }

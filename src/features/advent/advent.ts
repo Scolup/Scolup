@@ -18,9 +18,8 @@ import {
   ADVENT_DOORS,
   CHALET_GIFTS,
   CHALET_INVITATION_DAY,
-  daysLate,
+  doorFee,
   doorState,
-  lateFee,
   lateFeeId,
   openedDays,
   resolveReward,
@@ -143,7 +142,7 @@ export async function openDoor(
     const wallet = await readWallet((key) => store.get(key))
 
     const state = doorState(day, now, openedDays(wallet))
-    const fee = state === "late" ? lateFee(daysLate(day, now)) : 0
+    const fee = state === "late" ? doorFee(door, now) : 0
     if (state !== "today" && state !== "late") {
       await tx.done
       return { status: state, fee }

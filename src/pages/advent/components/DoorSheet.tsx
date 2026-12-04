@@ -14,8 +14,8 @@ import { ADVENT_DOORS } from "@/features/advent/calendar"
 import { SPRING_POP } from "@/lib/motion"
 import type { DoorSheet as DoorSheetState } from "../hooks/useAdventPage"
 
-// What opens on a door. A missed door first states its price (José, or the
-// button, validates it); an open door shows what it held.
+// What opens on a door. A missed door first states its price, when there is
+// one (José, or the button, validates it); an open door shows what it held.
 export function DoorSheet({
   sheet,
   open,
@@ -81,7 +81,9 @@ export function DoorSheet({
               label={
                 reward
                   ? "José. Touche-le pour le revoir sauter de joie."
-                  : `José. Touche-le pour ouvrir la case contre ${sheet?.fee} rubis.`
+                  : sheet?.fee
+                    ? `José. Touche-le pour ouvrir la case contre ${sheet.fee} rubis.`
+                    : "José. Touche-le pour ouvrir la case."
               }
             />
             {reward?.kind === "chalet-invitation" ? (
@@ -139,7 +141,7 @@ export function DoorSheet({
                     disabled={missing > 0 || sheet?.busy}
                     className="h-11 flex-1"
                   >
-                    Ouvrir · {sheet?.fee} rubis
+                    {sheet?.fee ? `Ouvrir · ${sheet.fee} rubis` : "Ouvrir"}
                   </Button>
                 </div>
                 {missing > 0 && (

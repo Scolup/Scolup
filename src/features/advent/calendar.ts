@@ -54,6 +54,8 @@ export interface AdventDoor {
   alternatives?: readonly SimpleReward[]
   // Rubies given when no item left to offer on a coupon door.
   ownedFallback?: number
+  // Stays free when opened after its day (no catch-up fee).
+  lateFree?: boolean
   // What José says when the door opens.
   message: string
 }
@@ -74,12 +76,14 @@ export const ADVENT_DOORS: readonly AdventDoor[] = [
   {
     day: 2,
     reward: rubies(10),
+    lateFree: true,
     message: "Chut… j’ai entendu des grelots dans le couloir.",
   },
   {
     day: 3,
     reward: price("accent-sapin", 150),
     alternatives: [price("accent-neige", 150), price("accent-pain-epice", 180)],
+    lateFree: true,
     message:
       "Le sapin est au salon, moi je suis dans le coffre. Chacun sa place. Tiens, un petit prix sur le vert des sapins.",
   },
@@ -247,6 +251,11 @@ export function daysLate(day: number, now: Date): number {
 // "Less than 3 days ago" is 1 or 2 days late; from 3 days on the door is old.
 export function lateFee(late: number): number {
   return late < RECENT_DAYS ? RECENT_FEE : OLD_FEE
+}
+
+// What opening a missed door costs. A door marked lateFree stays free.
+export function doorFee(door: AdventDoor, now: Date): number {
+  return door.lateFree ? 0 : lateFee(daysLate(door.day, now))
 }
 
 export type DoorState = "opened" | "today" | "late" | "locked" | "closed"

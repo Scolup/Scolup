@@ -16,9 +16,8 @@ import {
   CHALET_GIFTS,
   CHALET_INVITATION_DAY,
   CHALET_INVITATION_LINE,
-  daysLate,
+  doorFee,
   doorState,
-  lateFee,
   type AdventReward,
   type DoorState,
 } from "@/features/advent/calendar"
@@ -37,7 +36,7 @@ import type { JoseMood } from "@/features/shop/vaultLines"
 export interface DoorView {
   day: number
   state: DoorState
-  fee: number // what opening costs: 0 unless the door is missed
+  fee: number // what opening costs: 0 for today's door and free late doors
   mystery: boolean // the amount stays hidden until the door opens
   unavailable: boolean
   size: "small" | "tall" | "wide" | "extra-wide" | "large"
@@ -102,12 +101,13 @@ export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
 
   const doors: DoorView[] = useMemo(
     () =>
-      ADVENT_DOORS.map(({ day, reward, mystery = false }) => {
+      ADVENT_DOORS.map((door) => {
+        const { day, reward, mystery = false } = door
         const state = doorState(day, now, opened)
         return {
           day,
           state,
-          fee: state === "late" ? lateFee(daysLate(day, now)) : 0,
+          fee: state === "late" ? doorFee(door, now) : 0,
           mystery,
           unavailable: day === CHALET_INVITATION_DAY && giftsRemaining === 0,
           size: doorSize(reward, mystery),

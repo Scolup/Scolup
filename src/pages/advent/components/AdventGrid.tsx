@@ -22,7 +22,9 @@ function doorLabel(door: DoorView): string {
   const base = `Case ${door.day}${door.mystery ? ", surprise" : ""}`
   if (door.state === "today") return `${base}, à ouvrir aujourd’hui`
   if (door.state === "late") {
-    return `${base}, manquée, s’ouvre contre ${door.fee} rubis`
+    return door.fee > 0
+      ? `${base}, manquée, s’ouvre contre ${door.fee} rubis`
+      : `${base}, manquée, s’ouvre gratuitement`
   }
   if (door.state === "opened") return `${base}, ouverte`
   if (door.state === "locked") return `${base}, pas encore ouverte`
@@ -141,7 +143,7 @@ export function AdventGrid({
                   aria-hidden="true"
                 />
               )}
-              {door.state === "late" && (
+              {door.state === "late" && door.fee > 0 && (
                 <span className="advent-fee">
                   <img
                     src="/ruby.svg"
