@@ -47,9 +47,9 @@ export async function loadAdventProgress() {
     return {
       opened: openedDays(wallet),
       chaletVisited: hasEarned(wallet, CHALET_VISIT_ID),
-      chaletGifts: activeGifts.filter(({ id }) =>
-        hasEarned(wallet, chaletGiftId(id))
-      ).map(({ id }) => id),
+      chaletGifts: activeGifts
+        .filter(({ id }) => hasEarned(wallet, chaletGiftId(id)))
+        .map(({ id }) => id),
       chaletGiftsList: activeGifts,
     }
   } catch {

@@ -193,7 +193,9 @@ export function ThemeProvider({
       ]).then(([accent, deco]) => {
         const theme = typeof deco === "string" ? deco : ""
         setDecoThemeState(theme)
-        setAccentColorState(theme ? "" : typeof accent === "string" ? accent : "")
+        setAccentColorState(
+          theme ? "" : typeof accent === "string" ? accent : ""
+        )
       })
     }
     window.addEventListener(SETTINGS_SYNCED_EVENT, reload)
@@ -368,14 +370,7 @@ export function ThemeProvider({
       decoTheme,
       setDecoTheme,
     }),
-    [
-      theme,
-      setTheme,
-      accentColor,
-      setAccentColor,
-      decoTheme,
-      setDecoTheme,
-    ]
+    [theme, setTheme, accentColor, setAccentColor, decoTheme, setDecoTheme]
   )
 
   return (

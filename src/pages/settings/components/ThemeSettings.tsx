@@ -9,12 +9,7 @@ import { DecoThemePicker } from "./DecoThemePicker"
 // Appearance screen: the app color (free + bought) and, below, the decorated
 // themes bought in the ruby shop.
 export function ThemeSettings() {
-  const {
-    accentColor,
-    setAccentColor,
-    decoTheme,
-    setDecoTheme,
-  } = useTheme()
+  const { accentColor, setAccentColor, decoTheme, setDecoTheme } = useTheme()
   const { state: shop } = useShop()
 
   return (
@@ -56,7 +51,6 @@ export function ThemeSettings() {
           />
         </div>
       </div>
-
     </div>
   )
 }

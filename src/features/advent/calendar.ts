@@ -6,9 +6,7 @@
 
 import { daysUntil, toDayKey } from "@/lib/dates"
 import { hasEarned, ownedOf, type Wallet } from "@/features/shop/wallet"
-import {
-  NEW_YEAR_THEME_ITEM,
-} from "@/features/shop/decoThemes"
+import { NEW_YEAR_THEME_ITEM } from "@/features/shop/decoThemes"
 import {
   rewardsOf,
   type PromoReward,
