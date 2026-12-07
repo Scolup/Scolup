@@ -13,7 +13,6 @@ import {
   adventActive,
   ADVENT_DOORS,
   adventToday,
-  CHALET_GIFTS,
   CHALET_INVITATION_DAY,
   CHALET_INVITATION_LINE,
   doorFee,
@@ -85,8 +84,8 @@ function failureText(result: OpenResult): string {
 
 export function useAdventPage({ onSeeShop }: { onSeeShop: () => void }) {
   const rubies = useRubies()
-  const { opened, chaletVisited, chaletGifts } = useAdvent()
-  const giftsRemaining = CHALET_GIFTS.length - chaletGifts.length
+  const { opened, chaletVisited, chaletGifts, chaletGiftsList } = useAdvent()
+  const giftsRemaining = chaletGiftsList.length - chaletGifts.length
   // NOTE: frozen at mount. A screen left open past midnight keeps yesterday's
   // doors until it is reopened; openDoor re-checks with its own clock.
   const [now] = useState(() => new Date())

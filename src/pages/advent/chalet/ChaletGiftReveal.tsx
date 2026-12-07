@@ -4,8 +4,6 @@ import { GiftIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogPortal } from "@/components/ui/dialog"
-import { JoseChristmasHat } from "@/components/Jose"
-import { JOSE_CHRISTMAS_HAT } from "@/features/shop/decoThemes"
 import type { SimpleReward } from "@/features/shop/promoCodes"
 import { shopItemIcon, SHOP_ITEMS } from "@/features/shop/shopRules"
 
@@ -102,17 +100,6 @@ function GiftReward({ reward }: { reward: SimpleReward }) {
       <>
         <img className="chalet-gift-ruby" src="/ruby.svg" alt="" />
         <p>+{reward.amount} rubis</p>
-      </>
-    )
-  if (reward.itemId === JOSE_CHRISTMAS_HAT)
-    return (
-      <>
-        <span className="chalet-gift-swatch chalet-gift-hat">
-          <svg aria-hidden="true" viewBox="130 60 68 58">
-            <JoseChristmasHat />
-          </svg>
-        </span>
-        <p>Bonnet de Noël de José</p>
       </>
     )
   const item = SHOP_ITEMS.find(({ id }) => id === reward.itemId)

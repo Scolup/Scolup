@@ -24,7 +24,6 @@ export type DecoThemeId =
   | "nouvel-an"
 
 export type DecoIcon = typeof GiftIcon
-export const JOSE_CHRISTMAS_HAT = "jose-bonnet-noel"
 export const NEW_YEAR_THEME_ITEM = "theme-nouvel-an"
 
 // The Scolup logo, redrawn for the 24x24 Hugeicons viewBox: the theme signs

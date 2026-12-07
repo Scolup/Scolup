@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogPortal } from "@/components/ui/dialog"
 import { JoseFigure } from "@/components/Jose"
 import { triggerHapticLight, triggerHapticReward } from "@/services/haptics"
-import { CHALET_GIFTS } from "@/features/advent/calendar"
 import { useAdvent } from "@/features/advent/useAdvent"
 import { collectChaletGift } from "@/features/advent/advent"
 import type { SimpleReward } from "@/features/shop/promoCodes"
@@ -68,7 +67,7 @@ export function ChaletDialog({
 }
 
 function ChaletView({ onClose }: { onClose: () => void }) {
-  const { chaletGifts } = useAdvent()
+  const { chaletGifts, chaletGiftsList } = useAdvent()
   const host = useRef<HTMLDivElement>(null)
   const jose = useRef<HTMLButtonElement>(null)
   const glasses = useRef<HTMLDivElement>(null)
@@ -96,7 +95,7 @@ function ChaletView({ onClose }: { onClose: () => void }) {
   const [speech, setSpeech] = useState<(typeof JOSE_LINES)[number] | null>(null)
   const reducedMotion = useReducedMotion() ?? false
   const tween = { duration: reducedMotion ? 0 : 0.32, ease: EASE }
-  const remaining = CHALET_GIFTS.length - chaletGifts.length
+  const remaining = chaletGiftsList.length - chaletGifts.length
 
   function travel(next: Viewpoint, keyboard = false) {
     if (arrived === null || next === view) return
@@ -412,7 +411,7 @@ function ChaletView({ onClose }: { onClose: () => void }) {
               </p>
             )}
             <div className="chalet-gift-targets">
-              {CHALET_GIFTS.map(({ id }) => (
+              {chaletGiftsList.map(({ id }) => (
                 <Button
                   key={id}
                   size="icon"

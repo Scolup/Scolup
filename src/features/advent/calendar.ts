@@ -5,27 +5,41 @@
 //                    SHOP_ITEMS (shopRules.ts).
 
 import { daysUntil, toDayKey } from "@/lib/dates"
-import { hasEarned, type Wallet } from "@/features/shop/wallet"
-import {
-  JOSE_CHRISTMAS_HAT,
-  NEW_YEAR_THEME_ITEM,
-} from "@/features/shop/decoThemes"
+import { hasEarned, ownedOf, type Wallet } from "@/features/shop/wallet"
+import { NEW_YEAR_THEME_ITEM } from "@/features/shop/decoThemes"
 import {
   rewardsOf,
   type PromoReward,
   type SimpleReward,
 } from "@/features/shop/promoCodes"
+import { SHOP_ITEMS } from "@/features/shop/shopRules"
 
 export const ADVENT_TAB = "advent"
 export const ADVENT_DAYS = 24
 export const CHALET_INVITATION_DAY = ADVENT_DAYS
 export const CHALET_GIFTS: readonly { id: number; reward: SimpleReward }[] = [
-  { id: 1, reward: { kind: "free-item", itemId: JOSE_CHRISTMAS_HAT } },
-  { id: 2, reward: { kind: "rubies", amount: 100 } },
-  { id: 3, reward: { kind: "price", itemId: "accent-bordeaux", price: 50 } },
-  { id: 4, reward: { kind: "rubies", amount: 200 } },
-  { id: 5, reward: { kind: "free-item", itemId: NEW_YEAR_THEME_ITEM } },
+  { id: 1, reward: { kind: "rubies", amount: 100 } },
+  { id: 2, reward: { kind: "price", itemId: "accent-bordeaux", price: 50 } },
+  { id: 3, reward: { kind: "rubies", amount: 50 } },
+  { id: 4, reward: { kind: "free-item", itemId: NEW_YEAR_THEME_ITEM } },
 ]
+
+export function getChaletGifts(
+  wallet: Wallet,
+  chaletGiftIdKey: (id: number) => string
+): readonly { id: number; reward: SimpleReward }[] {
+  const owned = ownedOf(wallet)
+  const accentItems = SHOP_ITEMS.filter((item) => item.kind === "accent")
+  const allAccentsOwned = accentItems.every((item) => owned.includes(item.id))
+  const gift2Collected = hasEarned(wallet, chaletGiftIdKey(2))
+
+  return CHALET_GIFTS.map((gift) => {
+    if (gift.id === 2 && allAccentsOwned && !gift2Collected) {
+      return null
+    }
+    return gift
+  }).filter(Boolean) as { id: number; reward: SimpleReward }[]
+}
 export const CHALET_INVITATION_LINE = "Je t’invite dans mon chalet !"
 const YEAR = 2026
 const DECEMBER = 11

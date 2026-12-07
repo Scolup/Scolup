@@ -21,11 +21,13 @@ import {
   CHALET_INVITATION_DAY,
   doorFee,
   doorState,
+  getChaletGifts,
   lateFeeId,
   openedDays,
   resolveReward,
   type AdventReward,
 } from "./calendar"
+import { SHOP_ITEMS } from "@/features/shop/shopRules"
 
 const CHALET_DOOR_ID = adventId(CHALET_INVITATION_DAY)
 const CHALET_VISIT_ID = `${CHALET_DOOR_ID}:chalet-visited`
@@ -34,18 +36,21 @@ const emptyProgress = {
   opened: [] as number[],
   chaletVisited: false,
   chaletGifts: [] as number[],
+  chaletGiftsList: CHALET_GIFTS,
 }
 
 export async function loadAdventProgress() {
   try {
     const db = await getDB()
     const wallet = await readWallet((key) => db.get("shop", key))
+    const activeGifts = getChaletGifts(wallet, chaletGiftId)
     return {
       opened: openedDays(wallet),
       chaletVisited: hasEarned(wallet, CHALET_VISIT_ID),
-      chaletGifts: CHALET_GIFTS.filter(({ id }) =>
-        hasEarned(wallet, chaletGiftId(id))
-      ).map(({ id }) => id),
+      chaletGifts: activeGifts
+        .filter(({ id }) => hasEarned(wallet, chaletGiftId(id)))
+        .map(({ id }) => id),
+      chaletGiftsList: activeGifts,
     }
   } catch {
     return emptyProgress
@@ -77,9 +82,6 @@ export async function recordChaletVisit() {
 }
 
 export async function collectChaletGift(id: number, now = new Date()) {
-  const gift = CHALET_GIFTS.find((gift) => gift.id === id)
-  if (!gift) return null
-  const { reward } = gift
   if (!adventActive(now)) return null
   const db = await getDB()
   const tx = db.transaction("shop", "readwrite")
@@ -89,7 +91,29 @@ export async function collectChaletGift(id: number, now = new Date()) {
     await tx.done
     return null
   }
+
+  let giftReward = CHALET_GIFTS.find((g) => g.id === id)?.reward
+  if (!giftReward) {
+    await tx.done
+    return null
+  }
+
   let next = wallet
+  if (id === 2) {
+    const owned = ownedOf(next)
+    const unboughtAccents = SHOP_ITEMS.filter(
+      (item) => item.kind === "accent" && !owned.includes(item.id)
+    )
+    if (unboughtAccents.length === 0) {
+      await tx.done
+      return null
+    }
+    const chosen =
+      unboughtAccents[Math.floor(Math.random() * unboughtAccents.length)]
+    giftReward = { kind: "price", itemId: chosen.id, price: 50 }
+  }
+
+  const { reward } = { reward: giftReward }
   if (reward.kind === "price") {
     next = coupon(
       next,
