@@ -31,7 +31,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "idb": "^8.0.4",
-    "litedirecte": "^1.2.4",
+    "litedirecte": "^1.2.5",
     "motion": "^14.14.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
