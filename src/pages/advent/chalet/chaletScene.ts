@@ -152,6 +152,7 @@ export function createChalet(
     if (!width || !height) return
     viewportHeight = height
     camera.aspect = width / height
+    camera.updateProjectionMatrix()
     renderer.setSize(width, height, false)
     if (!transition) {
       const { position, aim, fov } = shot(state.view)
